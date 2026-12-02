@@ -7,6 +7,7 @@ import { TIPOS_CONTRATO } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { construirContratoPdf } from "@/lib/contractPdf";
 
 const ESTADOS_CONTRATO = [
   { value: "Activo", label: "Activo" },
@@ -32,6 +33,8 @@ export default function ContratosPage() {
   const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null, numero: "" });
   const [showViewModal, setShowViewModal] = useState(false);
   const [contratoView, setContratoView] = useState(null);
+  const [modeloContrato, setModeloContrato] = useState({ url: "", nome: "" });
+  const [organizacao, setOrganizacao] = useState(null);
 
   const carregar = async (page = 1) => {
     setLoading(true);
@@ -58,8 +61,19 @@ export default function ContratosPage() {
   };
 
   useEffect(() => { Promise.resolve().then(function () { carregarColaboradores(); }); }, []);
+  useEffect(() => {
+    Promise.resolve().then(async function () {
+      try {
+        var data = await api.get("/api/organizacoes");
+        var orgs = (data && data.dados) || [];
+        if (orgs.length > 0) {
+          setOrganizacao(orgs[0]);
+          setModeloContrato({ url: orgs[0].modelo_contrato_url || "", nome: orgs[0].modelo_contrato_nome || "" });
+        }
+      } catch (e) { /* ignore */ }
+    });
+  }, []);
 
-  // Recarrega sempre que a pesquisa ou os filtros mudam (debounce na pesquisa)
   useEffect(() => {
     const timer = setTimeout(() => { carregar(1); }, search ? 400 : 0);
     return () => clearTimeout(timer);
@@ -69,7 +83,7 @@ export default function ContratosPage() {
     setEditando(null);
     setForm({
       numero: "", tipo: "Indeterminado", data_inicio: "", data_fim: "",
-      salario_base: "", subsidio_alimentacao: "", moeda: "AOA", funcao: "", local_trabalho: "",
+      salario_base: "", subsidio_alimentacao: "", subsidio_transporte: "", moeda: "AOA", funcao: "", local_trabalho: "",
       horario_trabalho: "", estado: "Activo", colaborador_id: "",
       periodo_experimentacao: "", observacoes: "",
     });
@@ -86,6 +100,7 @@ export default function ContratosPage() {
       data_fim: c.data_fim || "",
       salario_base: c.salario_base || "",
       subsidio_alimentacao: c.subsidio_alimentacao || "",
+      subsidio_transporte: c.subsidio_transporte || "",
       moeda: c.moeda || "AOA",
       funcao: c.funcao || "",
       local_trabalho: c.local_trabalho || "",
@@ -142,16 +157,35 @@ export default function ContratosPage() {
 
   const tipoLabel = (v) => (TIPOS_CONTRATO.find(t => t.value === v) || {}).label || v || "—";
 
-  const gerarPDF = async () => {
-    var c = contratoView;
-    if (!c) return;
+  const descarregarModelo = async () => {
+    if (!modeloContrato.url) {
+      alert("Nenhum modelo de contrato foi carregado. Carregue o modelo em Configurações > Organização.");
+      return;
+    }
     try {
-      await api.downloadPdf("/api/pdf/contrato/" + c.id, "contrato_" + (c.numero || "documento") + ".pdf");
+      var nome = modeloContrato.nome || "modelo_contrato";
+      if (nome.indexOf(".") === -1) nome += ".pdf";
+      await api.downloadFile(modeloContrato.url, nome, "Erro ao descarregar modelo de contrato");
     } catch (e) {
-      alert("Erro ao gerar PDF: " + e.message);
+      window.open(modeloContrato.url, "_blank");
     }
   };
 
+  const gerarContratoPdf = async (contrato) => {
+    try {
+      const blob = construirContratoPdf(contrato, organizacao);
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "contrato_" + (contrato.numero || "colaborador") + ".pdf";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setMsg({ tipo: "erro", texto: "Erro ao gerar o PDF do contrato: " + e.message });
+    }
+  };
   const activeFilters = [];
   if (filtroTipo) activeFilters.push({ label: `Tipo: ${filtroTipo}`, onClear: () => setFiltroTipo("") });
   if (filtroEstado) activeFilters.push({ label: `Status: ${filtroEstado}`, onClear: () => setFiltroEstado("") });
@@ -401,6 +435,10 @@ export default function ContratosPage() {
                   <input name="subsidio_alimentacao" type="number" step="0.01" value={form.subsidio_alimentacao || ""} onChange={handleInput} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
                 </div>
                 <div>
+                  <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Subsídio de Transporte</label>
+                  <input name="subsidio_transporte" type="number" step="0.01" value={form.subsidio_transporte || ""} onChange={handleInput} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
+                </div>
+                <div>
                   <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Moeda</label>
                   <select name="moeda" value={form.moeda || "AOA"} onChange={handleInput} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20">
                     <option value="AOA">AOA (Kwanza)</option>
@@ -446,9 +484,9 @@ export default function ContratosPage() {
             <div className="sticky top-0 bg-surface/80 backdrop-blur-md px-6 py-4 border-b border-outline-variant/20 rounded-t-xl flex items-center justify-between">
               <h3 className="text-lg font-bold text-on-surface tracking-tight">Detalhes do Contrato</h3>
               <div className="flex items-center gap-2">
-                <button onClick={gerarPDF} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-error/10 text-error text-[12px] font-semibold hover:bg-error/20 transition-all border border-error/10">
-                  <span className="material-symbols-outlined text-[15px]">picture_as_pdf</span>
-                  PDF
+                <button onClick={() => gerarContratoPdf(contratoView)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-[12px] font-semibold hover:bg-primary/20 transition-all border border-primary/10">
+                  <span className="material-symbols-outlined text-[15px]">download</span>
+                  {contratoView.numero ? `Contrato ${contratoView.numero}` : "Contrato PDF"}
                 </button>
                 <button onClick={() => setShowViewModal(false)} className="p-1.5 rounded-lg text-on-surface-variant hover:bg-black/5 transition-colors">
                   <span className="material-symbols-outlined text-[20px]">close</span>
@@ -462,7 +500,7 @@ export default function ContratosPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-on-surface">{contratoView.numero}</h2>
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
                       contratoView.estado === "Activo" ? "badge-success" : contratoView.estado === "Expirado" ? "badge-danger" : "badge-warning"
                     }`}>
@@ -497,6 +535,7 @@ export default function ContratosPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {[["Salário", contratoView.salario_base ? Number(contratoView.salario_base).toLocaleString("pt-AO") + " " + (contratoView.moeda || "AOA") : null],
                     ["Subsídio de Alimentação", contratoView.subsidio_alimentacao ? Number(contratoView.subsidio_alimentacao).toLocaleString("pt-AO") + " " + (contratoView.moeda || "AOA") : null],
+                    ["Subsídio de Transporte", contratoView.subsidio_transporte ? Number(contratoView.subsidio_transporte).toLocaleString("pt-AO") + " " + (contratoView.moeda || "AOA") : null],
                     ["Experimentação", contratoView.periodo_experimentacao ? contratoView.periodo_experimentacao + " dias" : null],
                     ["Local", contratoView.local_trabalho], ["Horário", contratoView.horario_trabalho],
                   ].map(function(p) {
@@ -524,8 +563,8 @@ export default function ContratosPage() {
                 <button onClick={() => { setShowViewModal(false); abrirEditar(contratoView); }} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/30 text-primary text-[12px] font-semibold hover:bg-primary/5 transition-all">
                   <span className="material-symbols-outlined text-[16px]">edit</span> Editar
                 </button>
-                <button onClick={gerarPDF} className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[12px] font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition-all">
-                  <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span> Descarregar PDF
+                <button onClick={() => gerarContratoPdf(contratoView)} className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[12px] font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition-all">
+                  <span className="material-symbols-outlined text-[16px]">download</span> Gerar Contrato PDF
                 </button>
               </div>
             </div>

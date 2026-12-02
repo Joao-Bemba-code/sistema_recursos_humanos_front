@@ -117,7 +117,7 @@ export default function ColaboradoresPage() {
   }, [statusDropdown.open]);
 
   const defaultForm = {
-    nome_completo: "", data_admissao: "", genero: "", estado_civil: "",
+    nome_completo: "", data_admissao: "", genero: "", estado_civil: "", nacionalidade: "Angolana",
     nif: "", bi: "", bi_validade: "", id_biometrico: "", telefone: "", email_pessoal: "",
     email_institucional: "", telefone_emergencia: "", tipo_colaborador: "Interno",
     unidade_negocio: "",
@@ -719,6 +719,10 @@ export default function ColaboradoresPage() {
                     </select>
                   </div>
                   <div>
+                    <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Nacionalidade</label>
+                    <input name="nacionalidade" value={form.nacionalidade || ""} onChange={handleInput} placeholder="Ex: Angolana" className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
+                  </div>
+                  <div>
                     <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">NIF</label>
                     <input name="nif" value={form.nif || ""} onChange={handleInput} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
                   </div>
@@ -959,6 +963,7 @@ export default function ColaboradoresPage() {
                     ["Data de Nascimento", colaboradorView.data_nascimento ? helpers.formatDate(colaboradorView.data_nascimento) : null],
                     ["Género", colaboradorView.genero === "M" ? "Masculino" : colaboradorView.genero === "F" ? "Feminino" : null],
                     ["Estado Civil", colaboradorView.estado_civil],
+                    ["Nacionalidade", colaboradorView.nacionalidade],
                     ["NIF", colaboradorView.nif],
                     ["BI", colaboradorView.bi],
                     ["Validade BI", colaboradorView.bi_validade ? helpers.formatDate(colaboradorView.bi_validade) : null],

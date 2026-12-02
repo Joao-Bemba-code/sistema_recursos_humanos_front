@@ -33,7 +33,9 @@ export default function ConfiguracoesPage() {
   const [orgEmail, setOrgEmail] = useState("");
   const [orgNif, setOrgNif] = useState("");
   const [orgSite, setOrgSite] = useState("");
-  const [orgTemplate, setOrgTemplate] = useState("");
+  const [orgModeloUrl, setOrgModeloUrl] = useState("");
+  const [orgModeloNome, setOrgModeloNome] = useState("");
+  const [uploadingModelo, setUploadingModelo] = useState(false);
   const [orgLogoUrl, setOrgLogoUrl] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
@@ -75,7 +77,8 @@ export default function ConfiguracoesPage() {
         setOrgEmail(org.email || "");
         setOrgNif(org.nif || "");
         setOrgSite(org.website || "");
-        setOrgTemplate(org.template_contrato || "");
+        setOrgModeloUrl(org.modelo_contrato_url || "");
+        setOrgModeloNome(org.modelo_contrato_nome || "");
         var logoUrl = org.logo_url || "";
         if (logoUrl && logoUrl.indexOf("?v=") === -1) logoUrl += "?v=" + Date.now();
         setOrgLogoUrl(logoUrl);
@@ -94,7 +97,8 @@ export default function ConfiguracoesPage() {
     setOrgEmail(org.email || "");
     setOrgNif(org.nif || "");
     setOrgSite(org.website || "");
-    setOrgTemplate(org.template_contrato || "");
+    setOrgModeloUrl(org.modelo_contrato_url || "");
+    setOrgModeloNome(org.modelo_contrato_nome || "");
     var logoUrl = org.logo_url || "";
     if (logoUrl && logoUrl.indexOf("?v=") === -1) logoUrl += "?v=" + Date.now();
     setOrgLogoUrl(logoUrl);
@@ -112,7 +116,7 @@ export default function ConfiguracoesPage() {
     setSaving(true); setMsg(null);
     try {
       if (orgId) {
-        await api.put("/api/organizacoes/" + orgId, { nome: orgNome, nome_curto: orgSigla, endereco: orgEndereco, telefone: orgTelefone, email: orgEmail, nif: orgNif, website: orgSite, template_contrato: orgTemplate });
+        await api.put("/api/organizacoes/" + orgId, { nome: orgNome, nome_curto: orgSigla, endereco: orgEndereco, telefone: orgTelefone, email: orgEmail, nif: orgNif, website: orgSite });
         setMsg({ tipo: "sucesso", texto: T.guardar });
       } else {
         // Organizacoes novas so sao criadas pelo administrador da plataforma.
@@ -120,7 +124,7 @@ export default function ConfiguracoesPage() {
       }
     } catch (e) { setMsg({ tipo: "erro", texto: e.message }); }
     finally { setSaving(false); }
-  }, [orgId, orgNome, orgSigla, orgEndereco, orgTelefone, orgEmail, orgNif, orgSite, orgTemplate, T]);
+  }, [orgId, orgNome, orgSigla, orgEndereco, orgTelefone, orgEmail, orgNif, orgSite, T]);
 
   var handleUploadLogo = useCallback(async function(e) {
     var file = e.target.files[0];
@@ -138,6 +142,44 @@ export default function ConfiguracoesPage() {
       setMsg({ tipo: "erro", texto: err.message });
     } finally {
       setUploadingLogo(false);
+    }
+  }, [orgId]);
+
+  var handleUploadModelo = useCallback(async function(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file || !orgId) return;
+    setUploadingModelo(true);
+    setMsg(null);
+    try {
+      var formData = new FormData();
+      formData.append("modelo", file);
+      var resp = await api.upload("/api/organizacoes/" + orgId + "/modelo-contrato", formData);
+      if (resp.dados) {
+        setOrgModeloUrl(resp.dados.modelo_contrato_url || "");
+        setOrgModeloNome(resp.dados.modelo_contrato_nome || file.name);
+        setMsg({ tipo: "sucesso", texto: "Modelo de contrato carregado com sucesso" });
+      }
+    } catch (err) {
+      setMsg({ tipo: "erro", texto: err.message });
+    } finally {
+      setUploadingModelo(false);
+      e.target.value = "";
+    }
+  }, [orgId]);
+
+  var handleRemoverModelo = useCallback(async function() {
+    if (!orgId) return;
+    setUploadingModelo(true);
+    setMsg(null);
+    try {
+      await api.delete("/api/organizacoes/" + orgId + "/modelo-contrato");
+      setOrgModeloUrl("");
+      setOrgModeloNome("");
+      setMsg({ tipo: "sucesso", texto: "Modelo de contrato removido com sucesso" });
+    } catch (err) {
+      setMsg({ tipo: "erro", texto: err.message });
+    } finally {
+      setUploadingModelo(false);
     }
   }, [orgId]);
 
@@ -255,23 +297,41 @@ export default function ConfiguracoesPage() {
 
               <div className="border-t border-outline-variant/20 pt-6 mt-6">
                 <h3 className="text-[13px] font-bold text-on-surface uppercase tracking-wider mb-4">Modelo de Contrato de Trabalho</h3>
-                <p className="text-[12px] text-on-surface-variant/70 mb-4">Defina o template do contrato. Use placeholders como {"{NOME_COLABORADOR}"}, {"{NIF}"}, {"{SALARIO}"}, etc. que serão substituídos automaticamente ao gerar o PDF.</p>
+                <p className="text-[12px] text-on-surface-variant/70 mb-4">Carregue o documento modelo de contrato da organização (PDF, DOC ou DOCX). Este ficheiro será usado como modelo base para os contratos.</p>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="md:col-span-2 space-y-3">
-                    <label className="block text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Template do Contrato</label>
-                    <textarea
-                      value={orgTemplate}
-                      onChange={function(e) { setOrgTemplate(e.target.value); }}
-                      placeholder={"Ex:\nENTRE\n{NOME_ORGANIZACAO}, NIF {NIF_ORGANIZACAO}, com sede em {MORADA_ORGANIZACAO}\nE\n{NOME_COLABORADOR}, NIF {NIF_COLABORADOR}, natural de {NATURAL_DE}\n\nCLÁUSULA PRIMEIRA - Categoria Profissional\nO trabalhador será admitido na categoria de {CATEGORIA_PROFISSIONAL}.\n\nCLÁUSULA SEGUNDA - Remuneração\nSalário mensal: {SALARIO_BASE}"}
-                      rows={16}
-                      className="w-full px-4 py-3 bg-surface-container/60 border border-outline-variant/40 rounded-lg text-[13px] text-on-surface outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-all font-mono resize-y"
-                    />
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <span className="text-[10px] font-bold text-on-surface-variant/50 uppercase">Placeholders:</span>
-                      {["NOME_COLABORADOR","NIF_COLABORADOR","BI_COLABORADOR","ESTADO_CIVIL","NATURAL_DE","RESIDENCIA","NUMERO_CONTRATO","DATA_INICIO","DATA_FIM","CATEGORIA_PROFISSIONAL","LOCAL_TRABALHO","HORARIO_TRABALHO","SALARIO_BASE","NOME_ORGANIZACAO","NIF_ORGANIZACAO","MORADA_ORGANIZACAO"].map(function(p) {
-                        return <span key={p} className="text-[9px] px-1.5 py-0.5 bg-primary/5 text-primary/70 rounded font-mono">{"{" + p + "}"}</span>;
-                      })}
+                    <label className="block text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Documento Modelo</label>
+                    <div className="border-2 border-dashed border-outline-variant/40 rounded-xl p-5 hover:border-primary/30 transition-colors bg-surface-container/20">
+                      {orgModeloUrl ? (
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                              <span className="material-symbols-outlined text-primary text-[22px]">description</span>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-semibold text-on-surface truncate">{orgModeloNome || "Modelo de contrato"}</p>
+                              <a href={orgModeloUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] text-primary hover:underline">Ver / descarregar</a>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <label className="cursor-pointer px-3 py-2 rounded-lg border border-primary/30 text-primary text-[12px] font-semibold hover:bg-primary/5 transition-all">
+                              <input type="file" accept=".pdf,.doc,.docx,.odt" onChange={handleUploadModelo} className="hidden" />
+                              {uploadingModelo ? "A carregar..." : "Substituir"}
+                            </label>
+                            <button type="button" onClick={handleRemoverModelo} disabled={uploadingModelo} className="px-3 py-2 rounded-lg border border-error/30 text-error text-[12px] font-semibold hover:bg-error/5 transition-all disabled:opacity-50">
+                              Remover
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="cursor-pointer block text-center py-4">
+                          <input type="file" accept=".pdf,.doc,.docx,.odt" onChange={handleUploadModelo} className="hidden" />
+                          <span className="material-symbols-outlined text-[36px] text-outline-variant/40 block mb-2">upload_file</span>
+                          <span className="text-[13px] font-semibold text-on-surface block">{uploadingModelo ? "A carregar..." : "Carregar modelo de contrato"}</span>
+                          <span className="text-[11px] text-on-surface-variant/60 block mt-1">PDF, DOC, DOCX ou ODT</span>
+                        </label>
+                      )}
                     </div>
                   </div>
 
