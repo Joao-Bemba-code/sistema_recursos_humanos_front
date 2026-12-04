@@ -31,6 +31,14 @@ function texto(valor, def) {
   return String(valor);
 }
 
+// O numero_colaborador ja inclui o prefixo (COL-00015): retira-se aqui para o
+// documento nao sair com o codigo duplicado (COL-COL-00015).
+function numeroColaborador(valor, def) {
+  var codigo = valor === null || valor === undefined ? "" : String(valor).trim();
+  if (!codigo) return def;
+  return codigo.replace(/^COL[-_ ]*/i, "") || def;
+}
+
 function morada(col) {
   if (!col) return "";
   return listaUnica([col.endereco, col.cidade, col.provincia]).join(", ");
@@ -173,7 +181,7 @@ function modeloDeterminado(ctx) {
     ? "em " + c.local_trabalho
     : "nas instalações do " + ctx.emp.grupo + " em " + ctx.emp.local;
   var horario = c.horario_trabalho ||
-    "de 44 (quarenta e quatro) horas semanais, distribuídas de segunda a sexta-feira das 08h00 às 17h00 (com 1 hora de intervalo para descanso/refeição) e aos sábados das 08h00 às 12h00, com registo obrigatório no sistema biométrico/digital KAMGEST 1.0";
+    "de 44 (quarenta e quatro) horas semanais, distribuídas de segunda a sexta-feira das 08h00 às 17h00 (com 1 hora de intervalo para descanso/refeição) e aos sábados das 09h00 às 12h00, com registo obrigatório no sistema biométrico/digital KAMGEST 1.0";
 
   return {
     titulo: c.tipo === "Temporario"
@@ -187,7 +195,7 @@ function modeloDeterminado(ctx) {
       "É livremente e de boa-fé celebrado o presente Contrato de Trabalho por Tempo Determinado, ao abrigo da Lei Geral do Trabalho (Lei n.º 12/23, de 27 de dezembro), que se rege pelas cláusulas seguintes:",
       "",
       "CLÁUSULA PRIMEIRA (Objeto e Categoria Profissional)",
-      "1. O EMPREGADOR admite ao seu serviço o(a) TRABALHADOR(A) para exercer as funções correspondentes à categoria profissional de " + texto(c.funcao, "____________________________________________") + ", integrado(a) na Unidade Orgânica " + texto(c.local_trabalho, "________________________") + " (Cód. Colaborador: COL-" + texto(ctx.col.numero_colaborador, "______") + "), conforme o respetivo Termo Individual de Descrição de Funções anexo.",
+      "1. O EMPREGADOR admite ao seu serviço o(a) TRABALHADOR(A) para exercer as funções correspondentes à categoria profissional de " + texto(c.funcao, "____________________________________________") + ", integrado(a) na Unidade Orgânica " + texto(c.local_trabalho, "________________________") + " (Cód. Colaborador: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), conforme o respetivo Termo Individual de Descrição de Funções anexo.",
       "",
       "CLÁUSULA SEGUNDA (Duração, Motivo Justificativo e Período Experimental)",
       "1. O presente contrato é celebrado pelo prazo determinado de " + prazo + " meses, com início em " + dataExt(c.data_inicio) + " e termo previsto em " + dataExt(c.data_fim) + ", justificado pela necessidade temporária de serviço / execução de projetos específicos da unidade (Art.º 16.º da LGT).",
@@ -222,7 +230,7 @@ function modeloIndeterminado(ctx) {
     ? "em " + c.local_trabalho
     : "na sede do " + ctx.emp.grupo + " em " + ctx.emp.local;
   var horario = c.horario_trabalho ||
-    "de 44 (quarenta e quatro) horas semanais (segunda a sexta-feira das 08h00 às 17h00, com 1 hora de intervalo, e sábados das 08h00 às 12h00), sendo obrigatório o registo diário no sistema KAMGEST 1.0";
+    "de 44 (quarenta e quatro) horas semanais (segunda a sexta-feira das 08h00 às 17h00, com 1 hora de intervalo, e sábados das 09h00 às 12h00), sendo obrigatório o registo diário no sistema KAMGEST 1.0";
 
   return {
     titulo: "CONTRATO DE TRABALHO POR TEMPO INDETERMINADO",
@@ -234,7 +242,7 @@ function modeloIndeterminado(ctx) {
       "É celebrado o presente Contrato de Trabalho por Tempo Indeterminado, nos termos da Lei Geral do Trabalho (Lei n.º 12/23, de 27 de dezembro), subordinado às cláusulas seguintes:",
       "",
       "CLÁUSULA PRIMEIRA (Admissão, Categoria e Enquadramento)",
-      "1. O EMPREGADOR integra nos seus quadros efetivos o(a) TRABALHADOR(A) para o desempenho das funções inerentes à categoria de " + texto(c.funcao, "____________________________________________") + ", afeto(a) à Unidade Orgânica " + texto(c.local_trabalho, "________________________") + " (Cód. Colaborador: COL-" + texto(ctx.col.numero_colaborador, "______") + "), com antiguidade reconhecida desde " + dataCurta(c.data_inicio) + ".",
+      "1. O EMPREGADOR integra nos seus quadros efetivos o(a) TRABALHADOR(A) para o desempenho das funções inerentes à categoria de " + texto(c.funcao, "____________________________________________") + ", afeto(a) à Unidade Orgânica " + texto(c.local_trabalho, "________________________") + " (Cód. Colaborador: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), com antiguidade reconhecida desde " + dataCurta(c.data_inicio) + ".",
       "",
       "CLÁUSULA SEGUNDA (Vigência e Período Experimental)",
       "1. O presente contrato vigora por tempo indeterminado, produzindo efeitos a partir de " + dataExt(c.data_inicio) + ".",
@@ -282,7 +290,7 @@ function modeloEstagio(ctx) {
       "É celebrado o presente Acordo de Estágio Profissional e Integração Prática, regido pelas cláusulas seguintes:",
       "",
       "CLÁUSULA PRIMEIRA (Objeto e Enquadramento Formativo)",
-      "1. O presente acordo tem por objeto a realização de estágio profissional prático na área de " + texto(c.funcao, "____________________________________________") + ", " + local + " (Cód. Registo: COL-" + texto(ctx.col.numero_colaborador, "______") + "), sob orientação direta do respetivo Coordenador de Unidade.",
+      "1. O presente acordo tem por objeto a realização de estágio profissional prático na área de " + texto(c.funcao, "____________________________________________") + ", " + local + " (Cód. Registo: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), sob orientação direta do respetivo Coordenador de Unidade.",
       "",
       "CLÁUSULA SEGUNDA (Duração e Natureza do Vínculo)",
       "1. O estágio tem a duração de " + prazo + " meses, com início em " + dataExt(c.data_inicio) + " e termo em " + dataExt(c.data_fim) + ".",
@@ -418,28 +426,34 @@ export function construirContratoPdf(contrato, organizacao) {
   var doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   var esc = criarEscritor(doc);
 
-  // Cabeçalho institucional preto — apenas na primeira página.
+  // Cabeçalho institucional preto — apenas na primeira página. O cabeçalho e a
+  // banda do título ficam na mesma coluna, um encostado ao outro (sem
+  // intervalo); no cabeçalho o texto vai centrado.
+  var X_BANDA = MARGEM.esquerda - 4;
+  var W_BANDA = LARGURA + 8;
+  var CENTRO = PAGINA.largura / 2;
   doc.setFillColor(0, 0, 0);
-  doc.rect(10, 10, PAGINA.largura - 20, 22, "F");
+  doc.rect(X_BANDA, 10, W_BANDA, 22, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont(FONTE, "bold");
   doc.setFontSize(15);
-  doc.text(CABECALHO_TITULO, 15, 20);
+  doc.text(CABECALHO_TITULO, CENTRO, 20, { align: "center" });
   doc.setFont(FONTE, "normal");
   doc.setFontSize(8);
-  doc.text(CABECALHO_SUBTITULO, 15, 27);
+  doc.text(CABECALHO_SUBTITULO, CENTRO, 27, { align: "center" });
   doc.setTextColor(0, 0, 0);
-  esc.estado.y = 42;
 
-  // Banda cinzenta do título.
-  var tituloLinhas = doc.splitTextToSize(modelo.titulo, LARGURA - 8);
+  // Banda cinzenta do título, encostada ao cabeçalho e com a mesma largura.
+  var tituloLinhas = doc.splitTextToSize(modelo.titulo, W_BANDA - 8);
   doc.setFont(FONTE, "bold");
   doc.setFontSize(11);
   var alturaBanda = 8 + tituloLinhas.length * 5.4 + 4;
+  esc.estado.y = 32;
   esc.garantir(alturaBanda + 6);
   doc.setFillColor(217, 217, 217);
-  doc.rect(MARGEM.esquerda - 4, esc.estado.y, LARGURA + 8, alturaBanda, "F");
+  doc.rect(X_BANDA, esc.estado.y, W_BANDA, alturaBanda, "F");
   doc.setTextColor(0, 0, 0);
+  // Título e código ficam à esquerda, na mesma coluna.
   doc.text(tituloLinhas, MARGEM.esquerda, esc.estado.y + 6);
   doc.setFont(FONTE, "normal");
   doc.setFontSize(8);
