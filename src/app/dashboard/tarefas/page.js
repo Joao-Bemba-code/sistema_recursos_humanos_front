@@ -84,7 +84,16 @@ function colunaDeAlocacao(a) {
 // Transicoes validas por coluna de origem. "EmCurso" do colaborador permite
 // terminar (arrastar para "Por Validar"); o gestor reabre/cancela e o
 // administrador valida.
-function transicoesPermitidas(origem, ehGestor, ehAdmin) {
+function transicoesPermitidas(origem, ehGestor, ehAdmin, ehProprio) {
+  if (ehProprio) {
+    if (origem === "Pendente") return ["EmCurso"];
+    if (origem === "EmCurso") return ["Aguarda_Validacao"];
+    if (origem === "Atrasada") return ["EmCurso"].concat(ehAdmin ? ["Validada"] : []);
+    if (origem === "Aguarda_Validacao") return ehAdmin ? ["Validada"] : [];
+    if (origem === "Concluida") return ehAdmin ? ["Validada"] : [];
+    if (origem === "Validada") return [];
+    return [];
+  }
   if (ehGestor) {
     var validar = ehAdmin ? ["Validada"] : [];
     if (origem === "Pendente") return ["EmCurso", "Cancelada"];
@@ -101,12 +110,12 @@ function transicoesPermitidas(origem, ehGestor, ehAdmin) {
 }
 
 // Rotulo da accao ao arrastar de uma coluna para outra (para o menu tactil).
-function rotuloTransicao(origem, destino, ehGestor) {
+function rotuloTransicao(origem, destino, ehGestor, ehProprio) {
   if (destino === "Cancelada") return "Cancelar participação";
   if (destino === "EmCurso" && origem === "Pendente") return "Iniciar";
   if (destino === "EmCurso") return "Reabrir";
   if (destino === "Validada") return "Validar";
-  if (destino === "Aguarda_Validacao" && !ehGestor) return "Terminar";
+  if (destino === "Aguarda_Validacao" && (ehProprio || !ehGestor)) return "Terminar";
   return "Mover";
 }
 
@@ -907,7 +916,8 @@ export default function TarefasPage() {
   // se a accao foi lancada (API/modal) e false se o movimento nao e valido.
   var executarMovimento = function (t, aloc, de, para) {
     if (!t || !aloc || de === para) return true;
-    var permitidas = transicoesPermitidas(de, ehGestor, ehAdmin);
+    var proprio = !!(meuColaboradorId && String(aloc.colaborador_id) === String(meuColaboradorId));
+    var permitidas = transicoesPermitidas(de, ehGestor && !proprio, ehAdmin, proprio);
     if (permitidas.indexOf(para) === -1) {
       toast.addToast("error", "Não é possível mover de '" + (LABEL_COLUNA_KANBAN[de] || de) + "' para '" + (LABEL_COLUNA_KANBAN[para] || para) + "'");
       return false;
@@ -930,7 +940,7 @@ export default function TarefasPage() {
       abrirAvaliar([aloc], t);
       return true;
     }
-    if (para === "Aguarda_Validacao" && !ehGestor && de === "EmCurso") {
+    if (para === "Aguarda_Validacao" && (proprio || !ehGestor) && de === "EmCurso") {
       if (["Em_curso", "Reaberta"].indexOf(aloc.estado) === -1) {
         toast.addToast("error", "Só pode terminar participações em curso");
         return false;
@@ -990,7 +1000,7 @@ export default function TarefasPage() {
       return new Date(a.janela_fim).getTime() - new Date(b.janela_fim).getTime();
     });
   }
-  var minhaNoDetalhe = detalhe && !ehGestor && meuColaboradorId ? minhaAlocacao(detalhe, meuColaboradorId) : null;
+  var minhaNoDetalhe = detalhe && meuColaboradorId ? minhaAlocacao(detalhe, meuColaboradorId) : null;
   var avaliarPendentes = alocacoesVisiveis.filter(function (a) {
     return POR_VALIDAR.indexOf(a.estado) !== -1 || a.estado === "Atrasada";
   });
@@ -1822,6 +1832,7 @@ export default function TarefasPage() {
                           atrasada={atrasada}
                           ehGestor={ehGestor}
                           ehAdmin={ehAdmin}
+                          ehProprio={meuColaboradorId && String(a.colaborador_id) === String(meuColaboradorId)}
                           editavel={editavel}
                           emEdicaoJanela={emEdicaoJanela}
                           emReatribuicao={emReatribuicao}
@@ -1914,7 +1925,7 @@ export default function TarefasPage() {
               </div>
             )}
 
-            {!ehGestor && minhaNoDetalhe && (
+            {minhaNoDetalhe && (!ehGestor || (meuColaboradorId && String(minhaNoDetalhe.colaborador_id) === String(meuColaboradorId))) && (
               <div className="bg-surface-container rounded-lg p-4 space-y-3">
                 <p className="text-[12px] font-semibold text-on-surface-variant uppercase">
                   A minha participação
@@ -2318,7 +2329,8 @@ export default function TarefasPage() {
             <p className="text-[11px] font-semibold text-on-surface-variant uppercase">Mover para</p>
             <div className="space-y-1.5 max-h-64 overflow-y-auto">
               {COLUNAS_KANBAN.filter(function (col) {
-                return transicoesPermitidas(menuMover.de, ehGestor, ehAdmin).indexOf(col.chave) !== -1;
+                var proprioMenu = !!(meuColaboradorId && menuMover && menuMover.aloc && String(menuMover.aloc.colaborador_id) === String(meuColaboradorId));
+                return transicoesPermitidas(menuMover.de, ehGestor && !proprioMenu, ehAdmin, proprioMenu).indexOf(col.chave) !== -1;
               }).map(function (col) {
                 return (
                   <button
@@ -2336,12 +2348,12 @@ export default function TarefasPage() {
                       {col.rotulo}
                     </span>
                     <span className="ml-auto text-[11px] text-outline">
-                      {rotuloTransicao(menuMover.de, col.chave, ehGestor)}
+                      {rotuloTransicao(menuMover.de, col.chave, ehGestor && !(meuColaboradorId && menuMover && menuMover.aloc && String(menuMover.aloc.colaborador_id) === String(meuColaboradorId)), (meuColaboradorId && menuMover && menuMover.aloc && String(menuMover.aloc.colaborador_id) === String(meuColaboradorId)))}
                     </span>
                   </button>
                 );
               })}
-              {transicoesPermitidas(menuMover.de, ehGestor, ehAdmin).length === 0 && (
+              {transicoesPermitidas(menuMover.de, ehGestor && !(meuColaboradorId && menuMover && menuMover.aloc && String(menuMover.aloc.colaborador_id) === String(meuColaboradorId)), ehAdmin, (meuColaboradorId && menuMover && menuMover.aloc && String(menuMover.aloc.colaborador_id) === String(meuColaboradorId))).length === 0 && (
                 <p className="text-[12px] text-outline">Este cartão não pode ser movido.</p>
               )}
             </div>
@@ -2629,13 +2641,13 @@ function AlocacaoLinha(props) {
                 <BotaoAcao onClick={props.onRemover} disabled={props.saving} perigo>Remover</BotaoAcao>
               </>
             )}
-            {!props.ehGestor && a.estado === "Pendente" && (
+            {(!props.ehGestor || props.ehProprio) && a.estado === "Pendente" && (
               <BotaoAcao onClick={props.onIniciar} disabled={props.saving}>Iniciar</BotaoAcao>
             )}
-            {!props.ehGestor && (a.estado === "Em_curso" || a.estado === "Reaberta") && (
+            {(!props.ehGestor || props.ehProprio) && (a.estado === "Em_curso" || a.estado === "Reaberta") && (
               <BotaoAcao onClick={props.onTerminar} disabled={props.saving}>Terminar</BotaoAcao>
             )}
-            {!props.ehGestor && (EM_JANELA.indexOf(a.estado) !== -1 || a.estado === "Atrasada") && (
+            {(!props.ehGestor || props.ehProprio) && (EM_JANELA.indexOf(a.estado) !== -1 || a.estado === "Atrasada") && (
               <BotaoAcao onClick={props.onJustificar} disabled={props.saving}>Justificar</BotaoAcao>
             )}
           </div>

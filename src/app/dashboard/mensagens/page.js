@@ -225,6 +225,44 @@ function NotaVoz({ src, meu, nome }) {
   );
 }
 
+var renderizarTextoRico = function (texto) {
+  if (!texto) return null;
+  var linhas = String(texto).split(/\n/);
+  return linhas.map(function (linha, li) {
+    var partes = [];
+    var regex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|https?:\/\/[^\s]+)/g;
+    var ultimo = 0;
+    var m;
+    var idx = 0;
+    while ((m = regex.exec(linha)) !== null) {
+      if (m.index > ultimo) partes.push(linha.slice(ultimo, m.index));
+      var token = m[0];
+      if (token.indexOf("**") === 0) {
+        partes.push(<strong key={"b" + idx}>{token.slice(2, -2)}</strong>);
+      } else if (token.indexOf("*") === 0) {
+        partes.push(<em key={"i" + idx}>{token.slice(1, -1)}</em>);
+      } else if (token.indexOf("`") === 0) {
+        partes.push(<code key={"c" + idx} className="px-1 py-0.5 rounded bg-black/10 font-mono text-[0.9em]">{token.slice(1, -1)}</code>);
+      } else {
+        partes.push(
+          <a key={"a" + idx} href={token} target="_blank" rel="noopener noreferrer" className="underline break-all">
+            {token}
+          </a>
+        );
+      }
+      idx++;
+      ultimo = m.index + token.length;
+    }
+    if (ultimo < linha.length) partes.push(linha.slice(ultimo));
+    return (
+      <span key={"l" + li}>
+        {partes}
+        {li < linhas.length - 1 ? <br /> : null}
+      </span>
+    );
+  });
+};
+
 export default function MensagensPage() {
   const auth = useAuth();
   const eu = auth && auth.utilizador ? auth.utilizador : null;
@@ -415,9 +453,66 @@ export default function MensagensPage() {
     postar(t, anexo);
   };
 
+  const enviarMultiplos = async function (files) {
+    var conversa = ativaRef.current;
+    if (!conversa || enviando) return;
+    var validos = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (!f) continue;
+      if (f.size > TAMANHO_MAX_ANEXO) {
+        setMsg({ tipo: "erro", texto: "Um dos ficheiros excede o limite de 2 MB" });
+        setTimeout(function () { setMsg(null); }, 4000);
+        return;
+      }
+      validos.push(f);
+    }
+    if (validos.length === 0) return;
+    setEnviando(true);
+    try {
+      var t = texto.trim();
+      if (t) {
+        var corpo = { texto: t };
+        if (conversa.tipo === "geral") corpo.geral = true;
+        else corpo.conversa_id = conversa.id;
+        var dTexto = await api.post("/api/chat/mensagens", corpo);
+        if (ativaRef.current && ativaRef.current.id === conversa.id && dTexto && dTexto.dados) {
+          setMensagens(function (prev) { return prev.concat([dTexto.dados]); });
+          irParaFim("smooth");
+        }
+      }
+      for (var j = 0; j < validos.length; j++) {
+        var ff = validos[j];
+        var form = new FormData();
+        form.append("texto", "");
+        if (conversa.tipo === "geral") form.append("geral", "true");
+        else form.append("conversa_id", conversa.id);
+        form.append("ficheiro", ff);
+        var dFile = await api.upload("/api/chat/mensagens", form);
+        if (ativaRef.current && ativaRef.current.id === conversa.id && dFile && dFile.dados) {
+          setMensagens(function (prev) { return prev.concat([dFile.dados]); });
+          irParaFim("smooth");
+        }
+      }
+      setTexto("");
+      removerAnexo();
+      carregarConversas();
+    } catch (err) {
+      setMsg({ tipo: "erro", texto: err.message });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const escolherAnexo = function (e) {
-    var f = e.target.files && e.target.files[0];
-    if (!f) return;
+    var files = e.target.files;
+    if (!files || files.length === 0) return;
+    if (files.length > 1) {
+      enviarMultiplos(Array.prototype.slice.call(files));
+      e.target.value = "";
+      return;
+    }
+    var f = files[0];
     if (f.size > TAMANHO_MAX_ANEXO) {
       setMsg({ tipo: "erro", texto: "O ficheiro excede o limite de 2 MB" });
       setTimeout(function () { setMsg(null); }, 4000);
@@ -1251,7 +1346,7 @@ export default function MensagensPage() {
                 : "bg-surface-card border border-outline-variant/30 text-on-surface rounded-bl-md")
             }
           >
-            {m.texto ? <span>{m.texto}</span> : null}
+            {m.texto ? <span>{renderizarTextoRico(m.texto)}</span> : null}
 
             {m.anexo_url && anexoImagem && (
               <div className={m.texto ? "mt-2" : ""}>
@@ -1697,6 +1792,7 @@ export default function MensagensPage() {
                     <input
                       ref={ficheiroRef}
                       type="file"
+                      multiple
                       onChange={escolherAnexo}
                       className="hidden"
                       accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.png,.jpg,.jpeg,.gif,.webp,.mp3,.m4a,.ogg,.wav,.webm"
