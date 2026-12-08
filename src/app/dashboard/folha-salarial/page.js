@@ -181,7 +181,9 @@ export default function FolhaSalarialPage() {
       const data = await api.get(`/api/folha-salarial/contrato-actual/${colabId}`);
       if (data && data.dados) {
         const sb = data.dados.salario_base || 0;
-        const sub = data.dados.subsidio_alimentacao || 0;
+        const subAlim = parseFloat(data.dados.subsidio_alimentacao) || 0;
+        const subTrans = parseFloat(data.dados.subsidio_transporte) || 0;
+        const sub = subAlim + subTrans;
         const colabSel = colaboradores.find(c => String(c.id) === String(colabId));
         const temSS = !!(colabSel && colabSel.numero_seguranca_social);
         const obrigatorios = calcularDescontosObrigatorios(sb, sub, 0, temSS);
@@ -190,6 +192,8 @@ export default function FolhaSalarialPage() {
           colaborador_id: colabId,
           salario_base: sb,
           subsidios: sub,
+          subsidio_alimentacao: tab === "vencimentos" ? (prev.subsidio_alimentacao ? prev.subsidio_alimentacao : subAlim) : prev.subsidio_alimentacao,
+          subsidio_transporte: tab === "vencimentos" ? (prev.subsidio_transporte ? prev.subsidio_transporte : subTrans) : prev.subsidio_transporte,
           seguranca_social: obrigatorios.seguranca_social,
           irt: obrigatorios.irt,
         }));
