@@ -58,6 +58,7 @@ export default function UtilizadoresPage() {
   var [utilizadores, setUtilizadores] = useState([]);
   var [perfis, setPerfis] = useState([]);
   var [modulos, setModulos] = useState([]);
+  var [colaboradores, setColaboradores] = useState([]);
   var [loading, setLoading] = useState(true);
   var [search, setSearch] = useState("");
   var [searchAplicado, setSearchAplicado] = useState("");
@@ -105,9 +106,17 @@ export default function UtilizadoresPage() {
     }
   }, []);
 
+  var carregarColaboradores = useCallback(async function () {
+    try {
+      var data = await api.get("/api/colaboradores?page=1&limit=9999");
+      setColaboradores((data && data.dados) || []);
+    } catch (e) { /* lista vazia */ }
+  }, []);
+
   useEffect(function () {
     Promise.resolve().then(function () { carregarPerfis(); });
-  }, [carregarPerfis]);
+    Promise.resolve().then(function () { carregarColaboradores(); });
+  }, [carregarPerfis, carregarColaboradores]);
 
   useEffect(function () {
     Promise.resolve().then(function () { carregarUtilizadores(1); });
@@ -479,6 +488,12 @@ export default function UtilizadoresPage() {
                           <div className="flex flex-col">
                             <span className="font-bold text-on-surface">{u.nome_completo}</span>
                             <span className="text-[12px] text-on-surface-variant/70">{u.sem_conta ? (u.numero_colaborador ? "Nº " + u.numero_colaborador : "Colaborador") : "@" + u.username}</span>
+                            {!u.sem_conta && u.colaborador && (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-primary/80 mt-0.5">
+                                <span className="material-symbols-outlined text-[12px]">badge</span>
+                                Também colaborador{u.colaborador.numero_colaborador ? " (" + u.colaborador.numero_colaborador + ")" : ""}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -686,6 +701,28 @@ export default function UtilizadoresPage() {
           <div>
             <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Telefone</label>
             <input type="text" value={form.telefone || ""} onChange={function (e) { setForm({ ...form, telefone: e.target.value }); }} className={inputCls} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Colaborador associado (opcional)</label>
+            <p className="text-[11px] text-on-surface-variant/60 px-1 mb-2">
+              Liga esta conta a um colaborador. Necessário para o utilizador (ex.: admin/gestor) também receber e atribuir tarefas a si mesmo.
+            </p>
+            <select
+              value={form.colaborador_id || ""}
+              onChange={function (e) { setForm({ ...form, colaborador_id: e.target.value || null }); }}
+              className={inputCls}
+            >
+              <option value="">— Não é colaborador (só conta de acesso) —</option>
+              {colaboradores.map(function (c) {
+                var ligadoA = utilizadores.find(function (u) { return !u.sem_conta && u.colaborador_id && String(u.colaborador_id) === String(c.id); });
+                var ligadoOutro = ligadoA && (!editando || String(ligadoA.id) !== String(editando.id));
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.nome_completo}{c.numero_colaborador ? " (" + c.numero_colaborador + ")" : ""}{ligadoOutro ? " — já ligado a " + ligadoA.nome_completo : ""}
+                  </option>
+                );
+              })}
+            </select>
           </div>
           <div className="sm:col-span-2">
             <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Perfis *</label>
