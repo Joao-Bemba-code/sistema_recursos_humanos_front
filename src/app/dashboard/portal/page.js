@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/helpers";
 import { useToast } from "@/components/ui/Toast";
 import PageHeader from "@/components/ui/PageHeader";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 
 var TIPO_LABELS = { ferias: "Férias", adiantamento: "Adiantamento", justificacao: "Justificação", aumento: "Aumento", dispensa: "Dispensa", licenca: "Licença", credito: "Crédito", outro: "Outro" };
 var TIPOS_SOLICITACAO = [
@@ -412,12 +413,6 @@ export default function PortalPage() {
       carregarRegistros(1);
       setRegPagina(1);
     }, 350);
-  };
-
-  var handleFilterSubmit = function (e) {
-    e.preventDefault();
-    registosRef.current = { busca: search, tipo: filterTipo, mes: filterMes, ano: filterAno, dia: filterDia };
-    carregarRegistros(1);
   };
 
   var anos = [];
@@ -1163,17 +1158,16 @@ export default function PortalPage() {
           <span className="text-[11px] text-outline" role="status" aria-live="polite">{regPaginacao.total} registo(s)</span>
         </div>
 
-        <form onSubmit={handleFilterSubmit} className="space-y-2 mb-4">
+        <div className="space-y-2 mb-4">
           <div className="flex gap-2">
-            <input
-              type="text"
+            <LiveSearchInput
               value={search}
-              onChange={handleSearchChange}
+              onChange={function (valor) { handleSearchChange({ target: { value: valor } }); }}
               placeholder="Pesquisar data, estado ou observação..."
-              aria-label="Pesquisar no histórico de presença"
-              className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors"
+              ariaLabel="Pesquisar no histórico de presença"
+              loading={regLoading}
+              className="flex-1 min-w-0"
             />
-            <button type="submit" className="px-3 py-2 rounded-lg bg-primary text-white text-[12px] font-medium hover:bg-primary/90 transition-colors">Pesquisar</button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
             <select value={filterTipo} onChange={function (e) { handleFilterChange("tipo", e.target.value); }} aria-label="Filtrar por tipo de presença" className="px-2 py-2 rounded-lg border border-outline-variant text-[12px] text-on-surface bg-surface-card focus:ring-1 focus:ring-primary/30">
@@ -1199,7 +1193,7 @@ export default function PortalPage() {
               </button>
             )}
           </div>
-        </form>
+        </div>
 
         {regLoading && registos.length === 0 ? (
           <div role="status" className="flex items-center justify-center gap-2 py-8 text-[12px] text-outline">

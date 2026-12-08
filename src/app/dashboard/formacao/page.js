@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import helpers from "@/lib/helpers";
 import { getT } from "@/lib/translations";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 
 var TIPOS_CURSO = [
   { value: "Interno", label: "Interno" },
@@ -623,19 +624,14 @@ export default function FormacaoPage() {
             <div className="flex flex-col lg:flex-row gap-4 items-end">
               <div className="flex-grow space-y-2 w-full lg:w-auto">
                 <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Buscar Curso</label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                  <input
-                    type="text"
-                    placeholder="Nome do curso..."
-                    value={searchCurso}
-                    onChange={function (e) { setSearchCurso(e.target.value); }}
-                    onKeyDown={function (e) { if (e.key === "Enter") carregarCursos(1); }}
-                    className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-                  />
-                </div>
+                <LiveSearchInput
+                  value={searchCurso}
+                  onChange={setSearchCurso}
+                  placeholder="Nome do curso..."
+                  loading={loadingCursos}
+                />
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 w-full lg:w-auto">
+              <div className="grid grid-cols-2 md:grid-cols-2 gap-3 w-full lg:w-auto">
                 <div className="space-y-2">
                   <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Estado</label>
                   <select value={filtroEstadoCurso} onChange={function (e) { setFiltroEstadoCurso(e.target.value); }} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[13px] focus:ring-2 focus:ring-primary/20">
@@ -649,12 +645,6 @@ export default function FormacaoPage() {
                     <option value="">Todos</option>
                     {TIPOS_CURSO.map(function (tp) { return <option key={tp.value} value={tp.value}>{tp.label}</option>; })}
                   </select>
-                </div>
-                <div className="flex items-end pb-0.5">
-                  <button onClick={function () { carregarCursos(1); }} className="w-full px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                    <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                    Filtrar
-                  </button>
                 </div>
               </div>
             </div>
@@ -689,7 +679,7 @@ export default function FormacaoPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
-                  {loadingCursos ? (
+                  {loadingCursos && cursos.length === 0 ? (
                     [1,2,3,4,5].map(function (i) {
                       return (
                         <tr key={i}><td colSpan={7} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>
@@ -799,10 +789,6 @@ export default function FormacaoPage() {
                   <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
                   Com certificado
                 </button>
-                <button onClick={function () { carregarInscricoes(1); }} className="px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                  <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                  Filtrar
-                </button>
               </div>
             </div>
             {inscFilters.length > 0 && (
@@ -837,7 +823,7 @@ export default function FormacaoPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
-                  {loadingInscricoes ? (
+                  {loadingInscricoes && inscricoes.length === 0 ? (
                     [1,2,3,4,5].map(function (i) {
                       return (
                         <tr key={i}><td colSpan={9} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>
@@ -964,12 +950,6 @@ export default function FormacaoPage() {
                   <option value="Reprovado">Reprovado</option>
                 </select>
               </div>
-              <div className="flex items-end pb-0.5">
-                <button onClick={function () { carregarAvaliacoes(1); }} className="px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                  <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                  Filtrar
-                </button>
-              </div>
             </div>
           </section>
 
@@ -993,7 +973,7 @@ export default function FormacaoPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
-                  {loadingAvaliacoes ? (
+                  {loadingAvaliacoes && avaliacoes.length === 0 ? (
                     [1,2,3,4,5].map(function (i) {
                       return <tr key={i}><td colSpan={7} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>;
                     })

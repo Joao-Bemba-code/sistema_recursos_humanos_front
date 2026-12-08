@@ -11,6 +11,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import Toolbar from "@/components/ui/Toolbar";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import EmptyState from "@/components/ui/EmptyState";
 import Skeleton from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -414,6 +415,7 @@ export default function TarefasPage() {
     try {
       var urlStats = "/api/tarefas/estatisticas";
       var paramsStats = [];
+      if (filtros.colaborador_id) paramsStats.push("colaborador_id=" + filtros.colaborador_id);
       if (filtros.unidade_id) paramsStats.push("unidade_id=" + filtros.unidade_id);
       if (filtros.departamento_id) paramsStats.push("departamento_id=" + filtros.departamento_id);
       if (paramsStats.length > 0) urlStats += "?" + paramsStats.join("&");
@@ -1005,6 +1007,7 @@ export default function TarefasPage() {
     return POR_VALIDAR.indexOf(a.estado) !== -1 || a.estado === "Atrasada";
   });
 
+  var verMinhas = !!(ehGestor && meuColaboradorId && String(filtros.colaborador_id) === String(meuColaboradorId));
   var statsExibicao = [
     { titulo: "Total", valor: stats ? stats.total : "…", cor: "text-on-surface" },
     { titulo: "Pendentes", valor: stats ? (stats.por_estado.Pendente || 0) : "…", cor: "text-amber-600" },
@@ -1012,6 +1015,7 @@ export default function TarefasPage() {
     { titulo: "Por Validar", valor: stats ? ((stats.por_estado.Aguarda_Validacao || 0) + (stats.por_estado.Concluida || 0)) : "…", cor: "text-amber-600" },
     { titulo: "Validadas", valor: stats ? (stats.por_estado.Validada || 0) : "…", cor: "text-emerald-600" },
     { titulo: "Atrasadas", valor: stats ? stats.atrasadas : "…", cor: "text-red-600" },
+    { titulo: "Nota média", valor: stats && stats.nota_media != null ? stats.nota_media : "—", cor: "text-primary" },
   ];
 
   var temFiltros = filtros.search || filtros.estado || filtros.prioridade || filtros.colaborador_id || filtros.departamento_id || filtros.unidade_id || filtros.atrasadas;
@@ -1088,7 +1092,7 @@ export default function TarefasPage() {
         }
       />
 
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         {statsExibicao.map(function (s, i) {
           return (
             <div key={i} className="bg-surface-card border border-outline-variant rounded-xl p-4">
@@ -1099,16 +1103,23 @@ export default function TarefasPage() {
         })}
       </section>
 
+      {verMinhas && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-primary/20 bg-primary/5 text-[13px] text-primary">
+          <span className="material-symbols-outlined text-[18px]">person</span>
+          <span>
+            A ver <strong>as minhas tarefas</strong> e o meu desempenho (média {stats && stats.nota_media != null ? stats.nota_media : "—"} / 20).
+          </span>
+        </div>
+      )}
+
       <Toolbar>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 w-full">
           <div className="lg:col-span-2">
             <label className="text-[11px] font-medium text-on-surface-variant block mb-1">Pesquisar</label>
-            <input
-              type="text"
+            <LiveSearchInput
               value={filtros.search}
-              onChange={function (e) { alterarFiltro("search", e.target.value); }}
+              onChange={function (valor) { alterarFiltro("search", valor); }}
               placeholder="Titulo ou descricao..."
-              className={CAMPO}
             />
           </div>
           <div>
@@ -1180,8 +1191,10 @@ export default function TarefasPage() {
                 className={CAMPO}
               >
                 <option value="">Todos</option>
+                {meuColaboradorId && <option value={meuColaboradorId}>★ As minhas tarefas</option>}
                 {colaboradores.map(function (c) {
-                  return <option key={c.id} value={c.id}>{c.nome_completo}</option>;
+                  var souEu = meuColaboradorId && String(c.id) === String(meuColaboradorId);
+                  return <option key={c.id} value={c.id}>{c.nome_completo}{souEu ? " (eu)" : ""}</option>;
                 })}
               </select>
             </div>
@@ -1211,7 +1224,7 @@ export default function TarefasPage() {
       <section className="bg-surface rounded-xl border border-outline-variant/30 shadow-sm overflow-hidden">
         <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[14px] font-semibold text-on-surface">
-            {ehGestor ? "Tarefas" : "As Minhas Tarefas"}
+            {ehGestor ? (verMinhas ? "As Minhas Tarefas" : "Tarefas") : "As Minhas Tarefas"}
             <span className="ml-2 text-[12px] font-normal text-outline">({paginacao.total} registo(s))</span>
           </h2>
           <div className="flex flex-wrap items-center gap-3">
@@ -1628,18 +1641,40 @@ export default function TarefasPage() {
 
             {!formTarefa.id && (
               <div className="border-t border-outline-variant/50 pt-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <label className="text-[11px] font-semibold text-on-surface-variant uppercase">
                     Colaboradores e janelas *
                   </label>
-                  <button
-                    type="button"
-                    onClick={function () { setFormLinhas(formLinhas.concat([linhaJanelaVazia()])); }}
-                    className="text-[12px] font-semibold text-primary hover:underline flex items-center gap-1"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">person_add</span>
-                    Adicionar colaborador
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {meuColaboradorId && !formLinhas.some(function (l) { return String(l.colaborador_id) === String(meuColaboradorId); }) && (
+                      <button
+                        type="button"
+                        onClick={function () {
+                          var vazia = formLinhas.findIndex(function (l) { return !l.colaborador_id; });
+                          if (vazia >= 0) {
+                            var copia = formLinhas.slice();
+                            copia[vazia] = Object.assign({}, copia[vazia], { colaborador_id: meuColaboradorId });
+                            setFormLinhas(copia);
+                          } else {
+                            setFormLinhas(formLinhas.concat([Object.assign(linhaJanelaVazia(), { colaborador_id: meuColaboradorId })]));
+                          }
+                        }}
+                        className="text-[12px] font-semibold text-primary hover:underline flex items-center gap-1"
+                        title="Atribuir esta tarefa a mim também"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">person</span>
+                        Atribuir a mim
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={function () { setFormLinhas(formLinhas.concat([linhaJanelaVazia()])); }}
+                      className="text-[12px] font-semibold text-primary hover:underline flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">person_add</span>
+                      Adicionar colaborador
+                    </button>
+                  </div>
                 </div>
                 {formLinhas.map(function (linha, i) {
                   return (
@@ -1651,8 +1686,12 @@ export default function TarefasPage() {
                           className={CAMPO + " flex-1"}
                         >
                           <option value="">Seleccionar colaborador...</option>
+                          {meuColaboradorId && colaboradores.some(function (c) { return String(c.id) === String(meuColaboradorId); }) && (
+                            <option value={meuColaboradorId}>★ Eu (a mim)</option>
+                          )}
                           {colaboradores.map(function (c) {
-                            return <option key={c.id} value={c.id}>{c.nome_completo}</option>;
+                            var souEu = meuColaboradorId && String(c.id) === String(meuColaboradorId);
+                            return <option key={c.id} value={c.id}>{c.nome_completo}{souEu ? " (eu)" : ""}</option>;
                           })}
                         </select>
                         {formLinhas.length > 1 && (

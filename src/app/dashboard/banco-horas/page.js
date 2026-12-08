@@ -173,7 +173,7 @@ export default function BancoHorasPage() {
       {ehAdmin ? (
         <>
           <section className="glass-panel rounded-xl border border-outline-variant/30 shadow-sm p-5">
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label className="text-[11px] font-semibold text-on-surface-variant uppercase block mb-1">Colaborador</label>
                 <select
@@ -208,15 +208,20 @@ export default function BancoHorasPage() {
                 <label className="text-[11px] font-semibold text-on-surface-variant uppercase block mb-1">Data Fim</label>
                 <input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface" />
               </div>
-              <div className="flex items-end">
-                <button
-                  onClick={() => carregarAdmin(1)}
-                  className="w-full py-2 text-[13px] font-medium text-white bg-primary rounded-lg hover:bg-primary/90"
-                >
-                  Filtrar
-                </button>
-              </div>
             </div>
+            <p className="mt-3 flex items-center gap-1.5 text-[11px] text-on-surface-variant/60">
+              {loading ? (
+                <>
+                  <span className="material-symbols-outlined text-[14px] text-primary animate-spin">progress_activity</span>
+                  A atualizar resultados...
+                </>
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-[14px]">bolt</span>
+                  Os filtros aplicam-se automaticamente.
+                </>
+              )}
+            </p>
           </section>
 
           <section className="glass-panel rounded-xl border border-outline-variant/30 shadow-sm overflow-hidden">
@@ -236,7 +241,7 @@ export default function BancoHorasPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {loading ? (
+                  {loading && movimentos.length === 0 ? (
                     <tr><td colSpan={6} className="px-5 py-6 text-center text-outline">A carregar...</td></tr>
                   ) : movimentos.length === 0 ? (
                     <tr><td colSpan={6} className="px-5 py-6 text-center text-outline">Sem movimentos registados</td></tr>

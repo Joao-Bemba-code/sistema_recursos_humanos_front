@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import { useToast } from "@/components/ui/Toast";
 
 var API_BASE = api.baseURL;
@@ -264,17 +265,13 @@ export default function AdvertenciasPage() {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
             <div className="lg:col-span-2">
               <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Buscar Ocorrência</label>
-              <div className="relative mt-1.5">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                <input
-                  type="text"
-                  placeholder="Número, descrição..."
-                  value={search}
-                  onChange={function (e) { setSearch(e.target.value); }}
-                  onKeyDown={function (e) { if (e.key === "Enter") carregarOcorrencias(1); }}
-                  className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-                />
-              </div>
+              <LiveSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Número, descrição..."
+                loading={loading}
+                className="mt-1.5"
+              />
             </div>
             <div>
               <label className={labelCls}>Tipo</label>
@@ -297,9 +294,6 @@ export default function AdvertenciasPage() {
                   <option value="">Todos</option>
                   {colaboradores.map(function (c) { return <option key={c.id} value={c.id}>{c.nome_completo}</option>; })}
                 </select>
-                <Button onClick={function () { carregarOcorrencias(1); }} variant="outline" size="sm" className="px-3">
-                  <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                </Button>
               </div>
             </div>
           </div>
@@ -333,7 +327,7 @@ export default function AdvertenciasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {loading ? (
+              {loading && ocorrencias.length === 0 ? (
                 [1,2,3,4,5].map(function (i) {
                   return (
                     <tr key={i}><td colSpan={7} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>

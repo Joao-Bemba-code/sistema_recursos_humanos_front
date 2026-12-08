@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 
@@ -395,17 +396,13 @@ export default function UtilizadoresPage() {
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="flex-grow">
               <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Buscar Utilizador</label>
-              <div className="relative mt-1.5">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                <input
-                  type="text"
-                  placeholder="Nome, email, username..."
-                  value={search}
-                  onChange={function (e) { setSearch(e.target.value); }}
-                  onKeyDown={function (e) { if (e.key === "Enter") carregarUtilizadores(1); }}
-                  className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-                />
-              </div>
+              <LiveSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Nome, email, username..."
+                loading={loading}
+                className="mt-1.5"
+              />
             </div>
             <div className="grid grid-cols-2 gap-3 lg:w-auto">
               <div>
@@ -423,12 +420,6 @@ export default function UtilizadoresPage() {
                   <option value="Inactivo">Inactivo</option>
                   <option value="Bloqueado">Bloqueados (login)</option>
                 </select>
-              </div>
-              <div className="flex items-end pb-0.5">
-                <Button onClick={function () { carregarUtilizadores(1); }} variant="outline" className="w-full">
-                  <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                  Filtrar
-                </Button>
               </div>
             </div>
           </div>
@@ -461,7 +452,7 @@ export default function UtilizadoresPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {loading ? (
+              {loading && utilizadores.length === 0 ? (
                 [1,2,3,4,5].map(function (i) {
                   return (
                     <tr key={i}><td colSpan={6} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>

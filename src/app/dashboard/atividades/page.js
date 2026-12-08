@@ -8,6 +8,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import Toolbar from "@/components/ui/Toolbar";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import EmptyState from "@/components/ui/EmptyState";
 import Skeleton from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -227,12 +228,10 @@ export default function AtividadesPage() {
       <Toolbar resultados={visiveis.length} resultadosLabel="atividades">
         <div className="flex-1 min-w-[200px]">
           <label className="text-[11px] font-medium text-on-surface-variant block mb-1">Pesquisar</label>
-          <input
-            type="text"
+          <LiveSearchInput
             value={filtros.search}
-            onChange={function (e) { alterarFiltro("search", e.target.value); }}
+            onChange={function (valor) { alterarFiltro("search", valor); }}
             placeholder="Descrição ou ação..."
-            className={CAMPO}
           />
         </div>
         <div className="w-full sm:w-44">

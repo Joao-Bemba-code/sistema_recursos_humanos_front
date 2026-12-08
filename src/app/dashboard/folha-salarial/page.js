@@ -8,6 +8,7 @@ import { UNIDADES_NEGOCIO } from "@/lib/constants";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PageHeader from "@/components/ui/PageHeader";
 import Toolbar from "@/components/ui/Toolbar";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import EmptyState from "@/components/ui/EmptyState";
 import Skeleton from "@/components/ui/Skeleton";
 
@@ -674,19 +675,14 @@ export default function FolhaSalarialPage() {
         <div className="flex flex-col lg:flex-row gap-4 items-end w-full">
           <div className="flex-grow space-y-2 w-full lg:w-auto">
             <label className="text-[11px] font-medium text-on-surface-variant/70 px-1">Buscar</label>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-              <input
-                type="text"
-                placeholder="Nome do colaborador..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && carregar(1)}
-                className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-              />
-            </div>
+            <LiveSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Nome do colaborador..."
+              loading={loading}
+            />
           </div>
-          <div className={`grid gap-3 w-full lg:w-auto ${tab === "pagamentos" ? "grid-cols-2 md:grid-cols-5" : "grid-cols-2 md:grid-cols-3"}`}>
+          <div className={`grid gap-3 w-full lg:w-auto ${tab === "pagamentos" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-2"}`}>
             {tab === "pagamentos" && (
               <>
                 <div className="space-y-2">
@@ -729,12 +725,6 @@ export default function FolhaSalarialPage() {
                 ))}
               </select>
             </div>
-            <div className="flex items-end pb-0.5">
-              <button onClick={() => carregar(1)} className="w-full px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                Filtrar
-              </button>
-            </div>
           </div>
         </div>
         {activeFilters.length > 0 && (
@@ -769,7 +759,7 @@ export default function FolhaSalarialPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/10">
-                {loading ? (
+                {loading && dados.length === 0 ? (
                   [1,2,3,4].map(i => (
                     <tr key={i}><td colSpan={9} className="px-6 py-4"><Skeleton className="h-10 w-full" /></td></tr>
                   ))
@@ -854,7 +844,7 @@ export default function FolhaSalarialPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/10">
-                {loading ? (
+                {loading && dados.length === 0 ? (
                   [1,2,3,4].map(i => (
                     <tr key={i}><td colSpan={9} className="px-6 py-4"><Skeleton className="h-10 w-full" /></td></tr>
                   ))

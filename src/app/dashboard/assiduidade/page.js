@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PageHeader from "@/components/ui/PageHeader";
 import Toolbar from "@/components/ui/Toolbar";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import EmptyState from "@/components/ui/EmptyState";
 import Skeleton from "@/components/ui/Skeleton";
 
@@ -390,20 +391,12 @@ useEffect(function () {
           <div className="flex flex-col lg:flex-row gap-4 items-end">
             <div className="flex-grow space-y-2 w-full lg:w-auto">
               <label className="text-[11px] font-medium text-on-surface-variant/70 px-1">Buscar Colaborador</label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                <input
-                  type="text"
-                  placeholder="Nome do colaborador..."
-                  value={search}
-                  onChange={function (e) { setSearch(e.target.value); }}
-                  onKeyDown={function (e) { if (e.key === "Enter") { setSearchAplicado(search.trim()); carregar(1); } }}
-                  className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-                />
-                {aFiltrar && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] text-primary animate-spin">progress_activity</span>
-                )}
-              </div>
+              <LiveSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Nome do colaborador..."
+                loading={aFiltrar || loading}
+              />
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full lg:w-auto">
               <div className="space-y-2">
@@ -437,10 +430,6 @@ useEffect(function () {
               <button onClick={function () { filtrarMes(); }} title="Mostrar do dia 1 do mês até hoje (a assiduidade só conta a partir do dia 1)" className="px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap">
                 <span className="material-symbols-outlined text-[18px]">calendar_month</span>
                 Este Mês
-              </button>
-              <button onClick={function () { carregar(1); }} className="px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap">
-                <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                Filtrar
               </button>
             </div>
           </div>

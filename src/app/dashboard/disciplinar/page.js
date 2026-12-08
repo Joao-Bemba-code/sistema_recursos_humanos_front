@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import FileUpload from "@/components/ui/FileUpload";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
@@ -637,17 +638,13 @@ export default function ProcessosDisciplinaresPage() {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
               <div className="lg:col-span-2">
                 <label className={labelCls}>Buscar convocatória</label>
-                <div className="relative mt-1.5">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                  <input
-                    type="text"
-                    placeholder="Nº do processo, factos, local..."
-                    value={convSearch}
-                    onChange={function (e) { setConvSearch(e.target.value); }}
-                    onKeyDown={function (e) { if (e.key === "Enter") carregarConvocatorias(1); }}
-                    className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-                  />
-                </div>
+                <LiveSearchInput
+                  value={convSearch}
+                  onChange={setConvSearch}
+                  placeholder="Nº do processo, factos, local..."
+                  loading={loadingConv}
+                  className="mt-1.5"
+                />
               </div>
               <div>
                 <label className={labelCls}>Estado</label>
@@ -688,7 +685,7 @@ export default function ProcessosDisciplinaresPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/10">
-                {loadingConv ? (
+                {loadingConv && convocatorias.length === 0 ? (
                   [1, 2, 3].map(function (i) {
                     return <tr key={i}><td colSpan={6} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>;
                   })
@@ -807,17 +804,13 @@ export default function ProcessosDisciplinaresPage() {
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
                 <div className="lg:col-span-2">
                   <label className={labelCls}>Buscar medida</label>
-                  <div className="relative mt-1.5">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                    <input
-                      type="text"
-                      placeholder="Nº processo, infracção, autoridade..."
-                      value={medSearch}
-                      onChange={function (e) { setMedSearch(e.target.value); }}
-                      onKeyDown={function (e) { if (e.key === "Enter") carregarMedidas(1); }}
-                      className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-                    />
-                  </div>
+                  <LiveSearchInput
+                    value={medSearch}
+                    onChange={setMedSearch}
+                    placeholder="Nº processo, infracção, autoridade..."
+                    loading={loadingMed}
+                    className="mt-1.5"
+                  />
                 </div>
                 <div>
                   <label className={labelCls}>Situação</label>
@@ -849,10 +842,6 @@ export default function ProcessosDisciplinaresPage() {
                   <input type="date" value={medAte} onChange={function (e) { setMedAte(e.target.value); }} className="mt-1.5 w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[13px]" />
                 </div>
                 <div className="flex items-end gap-2">
-                  <Button onClick={function () { carregarMedidas(1); }} variant="outline" size="sm" className="px-3">
-                    <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                    Filtrar
-                  </Button>
                   <Button onClick={gerarRelatorio} variant="outline" size="sm" disabled={gerandoPdf}>
                     <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                     Relatório
@@ -887,7 +876,7 @@ export default function ProcessosDisciplinaresPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
-                  {loadingMed ? (
+                  {loadingMed && medidas.length === 0 ? (
                     [1, 2, 3].map(function (i) {
                       return <tr key={i}><td colSpan={7} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>;
                     })

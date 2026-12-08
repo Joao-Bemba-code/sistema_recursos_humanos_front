@@ -488,7 +488,7 @@ export default function MensagensPage() {
         if (conversa.tipo === "geral") form.append("geral", "true");
         else form.append("conversa_id", conversa.id);
         form.append("ficheiro", ff);
-        var dFile = await api.upload("/api/chat/mensagens", form);
+        const dFile = await api.upload("/api/chat/mensagens", form);
         if (ativaRef.current && ativaRef.current.id === conversa.id && dFile && dFile.dados) {
           setMensagens(function (prev) { return prev.concat([dFile.dados]); });
           irParaFim("smooth");

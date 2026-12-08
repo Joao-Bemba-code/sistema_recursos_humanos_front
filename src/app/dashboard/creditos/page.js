@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import helpers from "@/lib/helpers";
 import { useAuth } from "@/context/AuthContext";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -422,19 +423,14 @@ export default function CreditosPage() {
         <div className="flex flex-col lg:flex-row gap-4 items-end">
           <div className="flex-grow space-y-2 w-full lg:w-auto">
             <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Buscar</label>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-              <input
-                type="text"
-                placeholder="Nome do colaborador..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && carregar(1)}
-                className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-              />
-            </div>
+            <LiveSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Nome do colaborador..."
+              loading={loading}
+            />
           </div>
-          <div className="grid gap-3 w-full lg:w-auto grid-cols-2 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 w-full lg:w-auto">
             <div className="space-y-2">
               <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Estado</label>
               <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[13px] focus:ring-2 focus:ring-primary/20">
@@ -443,12 +439,6 @@ export default function CreditosPage() {
                 <option value="Pago">Pago</option>
                 <option value="Cancelado">Cancelado</option>
               </select>
-            </div>
-            <div className="flex items-end pb-0.5">
-              <button onClick={() => carregar(1)} className="w-full px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                Filtrar
-              </button>
             </div>
           </div>
         </div>
@@ -479,7 +469,7 @@ export default function CreditosPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {loading ? (
+              {loading && dados.length === 0 ? (
                 [1, 2, 3, 4, 5].map((i) => (
                   <tr key={i}><td colSpan={6} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>
                 ))

@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import helpers from "@/lib/helpers";
 import { getT } from "@/lib/translations";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 
 function getNotaFinal(notaTecnica, notaComportamental) {
   var t = parseFloat(notaTecnica) || 0;
@@ -433,31 +434,20 @@ export default function AvaliacaoPage() {
             <div className="flex flex-col lg:flex-row gap-4 items-end">
               <div className="flex-grow space-y-2 w-full lg:w-auto">
                 <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Buscar Ciclo</label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                  <input
-                    type="text"
-                    placeholder="Nome do ciclo..."
-                    value={ciclosSearch}
-                    onChange={function (e) { setCiclosSearch(e.target.value); }}
-                    onKeyDown={function (e) { if (e.key === "Enter") carregarCiclos(1); }}
-                    className={"pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px] w-full"}
-                  />
-                </div>
+                <LiveSearchInput
+                  value={ciclosSearch}
+                  onChange={setCiclosSearch}
+                  placeholder="Nome do ciclo..."
+                  loading={ciclosLoading}
+                />
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 w-full lg:w-auto">
+              <div className="grid grid-cols-1 gap-3 w-full lg:w-auto">
                 <div className="space-y-2">
                   <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Estado</label>
                   <select value={filtroEstadoCiclo} onChange={function (e) { setFiltroEstadoCiclo(e.target.value); }} className={inputClass}>
                     <option value="">Todos</option>
                     {cicloEstadoOptions.map(function (e) { return <option key={e} value={e}>{e.replace("_", " ")}</option>; })}
                   </select>
-                </div>
-                <div className="flex items-end pb-0.5">
-                  <button onClick={function () { carregarCiclos(1); }} className="w-full px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                    <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                    Filtrar
-                  </button>
                 </div>
               </div>
             </div>
@@ -475,7 +465,7 @@ export default function AvaliacaoPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
-                  {ciclosLoading ? (
+                  {ciclosLoading && ciclos.length === 0 ? (
                     [1, 2, 3, 4, 5].map(function (i) {
                       return (
                         <tr key={i}><td colSpan={4} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>
@@ -593,12 +583,6 @@ export default function AvaliacaoPage() {
                   {classificacaoOptions.map(function (c) { return <option key={c} value={c}>{c}</option>; })}
                 </select>
               </div>
-              <div className="flex items-end pb-0.5">
-                <button onClick={function () { carregarAvaliacoes(1); }} className="w-full px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-                  <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-                  Filtrar
-                </button>
-              </div>
             </div>
           </section>
 
@@ -616,7 +600,7 @@ export default function AvaliacaoPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
-                  {avaliacoesLoading ? (
+                  {avaliacoesLoading && avaliacoes.length === 0 ? (
                     [1, 2, 3, 4, 5].map(function (i) {
                       return (
                         <tr key={i}><td colSpan={6} className="px-6 py-4"><div className="animate-pulse h-10 bg-surface-container rounded-lg" /></td></tr>

@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate, extensaoDoDocumento } from "@/lib/helpers";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 
 var TIPO_LABELS = {
   ferias: "Férias",
@@ -108,11 +109,6 @@ export default function PedidosPage() {
     }, search ? 400 : 0);
     return function () { clearTimeout(timer); };
   }, [search, filtroEstado, filtroTipo]);
-
-  var handleSearch = function (e) {
-    e.preventDefault();
-    carregar(1);
-  };
 
   // O ficheiro e servido pelo backend (com o token), porque o endereco guardado
   // pode ser um caminho antigo (/uploads/...) que o browser nao consegue abrir
@@ -381,13 +377,13 @@ export default function PedidosPage() {
 
       <div className="bg-surface-card rounded-xl border border-outline-variant">
         <div className="p-4 border-b border-outline-variant/30">
-          <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3">
-            <input
-              type="text"
+          <div className="flex flex-col md:flex-row gap-3">
+            <LiveSearchInput
               value={search}
-              onChange={function (e) { setSearch(e.target.value); }}
+              onChange={setSearch}
               placeholder="Pesquisar pedidos..."
-              className="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors"
+              loading={loading}
+              className="flex-1"
             />
             <select
               value={filtroEstado}
@@ -412,14 +408,11 @@ export default function PedidosPage() {
               <option value="aumento">Aumento</option>
               <option value="credito">Crédito</option>
             </select>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-primary text-white text-[13px] font-medium hover:bg-primary/90 transition-colors">
-              Pesquisar
-            </button>
-          </form>
+          </div>
         </div>
 
         <div className="hidden md:block overflow-x-auto">
-          {loading ? (
+          {loading && pedidos.length === 0 ? (
             <div className="p-8 text-center text-[13px] text-outline">A carregar...</div>
           ) : pedidos.length === 0 ? (
             <div className="p-8 text-center text-[13px] text-outline">Sem pedidos</div>

@@ -6,6 +6,7 @@ import { agruparUnidadesPorDepartamento } from "@/lib/unidades";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import LiveSearchInput from "@/components/ui/LiveSearchInput";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -909,17 +910,12 @@ export default function DepartamentosPage() {
         <div className="flex flex-col lg:flex-row gap-4 items-end">
           <div className="flex-grow space-y-2 w-full lg:w-auto">
             <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1">Buscar Departamento</label>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-              <input
-                type="text"
-                placeholder="Nome do departamento..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && carregar(1)}
-                className="w-full pl-10 pr-4 py-2.5 bg-background border border-outline-variant/50 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-[14px]"
-              />
-            </div>
+            <LiveSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Nome do departamento..."
+              loading={loading}
+            />
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 w-full lg:w-auto">
             <div className="space-y-2">
@@ -957,12 +953,6 @@ export default function DepartamentosPage() {
               </select>
             </div>
           </div>
-          <div className="flex items-end pb-0.5 w-full lg:w-auto">
-            <button onClick={() => carregar(1)} className="w-full px-4 py-2.5 border border-primary/20 text-primary hover:bg-primary/5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors">
-              <span className="material-symbols-outlined text-[18px]">filter_alt</span>
-              Filtrar
-            </button>
-          </div>
         </div>
         {activeFilters.length > 0 && (
           <div className="mt-4 pt-4 border-t border-outline-variant/20 flex flex-wrap items-center gap-2">
@@ -993,7 +983,7 @@ export default function DepartamentosPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {loading ? (
+              {loading && departamentos.length === 0 ? (
                 [1,2,3,4,5].map(i => (
                   <tr key={i}>
                     <td colSpan={5} className="px-6 py-4">

@@ -76,11 +76,6 @@ export default function FaltasPage() {
     Promise.resolve().then(function () { carregarResumo(); carregarRegistos(1); });
   }, [dataInicio, dataFim, filtroColab, filtroTipo]);
 
-  const aplicarFiltros = () => {
-    carregarResumo();
-    carregarRegistos(1);
-  };
-
   const handleSave = async (e) => {
     e.preventDefault();
     if (!form.colaborador_id || !form.data) return;
@@ -225,7 +220,7 @@ export default function FaltasPage() {
       </section>
 
       <section className="glass-panel rounded-xl border border-outline-variant/30 shadow-sm p-5">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-[11px] font-semibold text-on-surface-variant uppercase block mb-1">Data Início</label>
             <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50" />
@@ -241,11 +236,19 @@ export default function FaltasPage() {
               {colaboradores.map((c) => <option key={c.id} value={c.id}>{c.nome_completo}</option>)}
             </select>
           </div>
-          <div className="flex items-end">
-            <button onClick={aplicarFiltros} className="w-full py-2 text-[13px] font-medium text-white bg-primary rounded-lg hover:bg-primary/90 transition-colors">
-              Filtrar
-            </button>
-          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-on-surface-variant/60">
+          {registosLoading ? (
+            <>
+              <span className="material-symbols-outlined text-[14px] text-primary animate-spin">progress_activity</span>
+              A atualizar resultados...
+            </>
+          ) : (
+            <>
+              <span className="material-symbols-outlined text-[14px]">bolt</span>
+              Os filtros aplicam-se automaticamente.
+            </>
+          )}
         </div>
       </section>
 
@@ -314,7 +317,7 @@ export default function FaltasPage() {
         <div className="p-5">
           <h2 className="text-[14px] font-semibold text-on-surface mb-4">Registos Individuais</h2>
         </div>
-        {registosLoading ? (
+        {registosLoading && registos.length === 0 ? (
           <p className="text-[12px] text-outline p-5">A carregar...</p>
         ) : registos.length === 0 ? (
           <p className="text-[12px] text-outline py-4 text-center">Sem registos</p>
