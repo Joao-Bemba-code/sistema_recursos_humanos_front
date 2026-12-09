@@ -53,6 +53,22 @@ var COR_PRIORIDADE = {
   Urgente: "bg-red-100 text-red-700",
 };
 
+// Cores usadas na vista "Recentes": ponto da prioridade nos filtros e barra
+// lateral do cartao.
+var COR_PRIORIDADE_PONTO = {
+  Baixa: "bg-slate-400",
+  Media: "bg-sky-500",
+  Alta: "bg-amber-500",
+  Urgente: "bg-red-500",
+};
+
+var COR_BARRA_PRIORIDADE = {
+  Baixa: "bg-slate-300",
+  Media: "bg-sky-400",
+  Alta: "bg-amber-500",
+  Urgente: "bg-red-500",
+};
+
 // Colunas do Kanban. Cada cartao e uma ALOCACAO (colaborador numa tarefa);
 // Em_curso/Reaberta/Justificativa convivem na coluna "Em Curso".
 var COLUNAS_KANBAN = [
@@ -128,7 +144,7 @@ var NOMES_GESTOR = [
   "tecnico de rh",
 ];
 
-var FILTROS_VAZIOS = { search: "", estado: "", prioridade: "", colaborador_id: "", departamento_id: "", unidade_id: "", atrasadas: false };
+var FILTROS_VAZIOS = { search: "", estado: "", prioridade: "", colaborador_id: "", departamento_id: "", unidade_id: "", atrasadas: false, ordenar: "recentes" };
 
 var CAMPO =
   "w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface bg-surface-card focus:ring-1 focus:ring-primary/30 focus:bring-primary/50 focus:border-primary/50";
@@ -380,7 +396,7 @@ export default function TarefasPage() {
   var [unidades, setUnidades] = useState([]);
   var [departamentos, setDepartamentos] = useState([]);
   var [agora, setAgora] = useState(function () { return Date.now(); });
-  var [visualizacao, setVisualizacao] = useState("tabela");
+  var [visualizacao, setVisualizacao] = useState("recentes");
   var [arrastando, setArrastando] = useState(null); // cartao do kanban em arrasto {t, aloc, de}
   var [sobreColuna, setSobreColuna] = useState(null); // coluna sob o arrasto
   var [menuMover, setMenuMover] = useState(null); // menu tactil de movimentacao {t, aloc, de}
@@ -400,6 +416,9 @@ export default function TarefasPage() {
   var [janelaEdicao, setJanelaEdicao] = useState(null);
   var [reatribuir, setReatribuir] = useState(null);
   var [adicionar, setAdicionar] = useState(null);
+  var [rascunhos, setRascunhos] = useState([]);
+  var [modalRascunhos, setModalRascunhos] = useState(false);
+  var [rascunhosLoading, setRascunhosLoading] = useState(false);
 
   var meuColaboradorId = utilizador && utilizador.colaborador ? utilizador.colaborador.id : null;
 
@@ -437,6 +456,7 @@ export default function TarefasPage() {
         if (filtros.departamento_id) url += "&departamento_id=" + filtros.departamento_id;
       }
       if (filtros.atrasadas) url += "&atrasadas=true";
+      if (filtros.ordenar) url += "&ordenar=" + filtros.ordenar;
       var data = await api.get(url);
       setTarefas((data && data.dados) || []);
       setPaginacao((data && data.paginacao) || { total: 0, pagina: 1, limite: 20, total_paginas: 1 });
@@ -453,6 +473,21 @@ export default function TarefasPage() {
       var data = await api.get("/api/colaboradores?page=1&limit=9999");
       setColaboradores((data && data.dados) || []);
     } catch (e) { /* lista vazia */ }
+  };
+
+  // Rascunhos do gestor: carregados ao abrir a pagina e depois de cada
+  // gravacao. Servem para retomar tarefas que ficaram a meio.
+  var carregarRascunhos = async function () {
+    if (!ehGestor) return;
+    setRascunhosLoading(true);
+    try {
+      var data = await api.get("/api/tarefas/rascunhos");
+      setRascunhos((data && data.dados) || []);
+    } catch (e) {
+      /* manter a lista anterior */
+    } finally {
+      setRascunhosLoading(false);
+    }
   };
 
   var carregarUnidades = async function () {
@@ -485,6 +520,10 @@ export default function TarefasPage() {
     if (ehGestor) carregarColaboradores();
     if (ehGestor) carregarUnidades();
     if (ehGestor) carregarDepartamentos();
+    if (ehGestor) carregarRascunhos();
+    // carregarRascunhos e recriada em cada render; incluí-la nas dependências
+    // provocaria um ciclo infinito de pedidos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ehGestor]);
 
   useEffect(function () {
@@ -570,6 +609,102 @@ export default function TarefasPage() {
     });
   };
 
+  var abrirRascunhos = function () {
+    setModalRascunhos(true);
+    carregarRascunhos();
+  };
+
+  // Volta a colocar no formulario o que estava guardado no rascunho.
+  var continuarRascunho = function (r) {
+    var d = (r && r.dados) || {};
+    var linhas = Array.isArray(d.alocacoes) && d.alocacoes.length > 0
+      ? d.alocacoes.map(function (l) {
+          return {
+            colaborador_id: l.colaborador_id || "",
+            descricao: l.descricao || "",
+            janela_inicio: l.janela_inicio || "",
+            janela_fim: l.janela_fim || "",
+          };
+        })
+      : [linhaJanelaVazia()];
+
+    setFormTarefa({
+      rascunhoId: r.id,
+      titulo: d.titulo || "",
+      descricao: d.descricao || "",
+      prioridade: PRIORIDADES.indexOf(d.prioridade) !== -1 ? d.prioridade : "Media",
+    });
+    setFormLinhas(linhas);
+    setModalRascunhos(false);
+  };
+
+  var dadosDoFormulario = function () {
+    return {
+      titulo: (formTarefa && formTarefa.titulo) || "",
+      descricao: (formTarefa && formTarefa.descricao) || "",
+      prioridade: (formTarefa && formTarefa.prioridade) || "Media",
+      alocacoes: formLinhas.map(function (l) {
+        return {
+          colaborador_id: l.colaborador_id || "",
+          descricao: l.descricao || "",
+          janela_inicio: l.janela_inicio || "",
+          janela_fim: l.janela_fim || "",
+        };
+      }),
+    };
+  };
+
+  // Guarda o formulario tal como esta (pode estar incompleto) para continuar
+  // mais tarde. Nao valida colaboradores nem janelas: e so um rascunho.
+  var guardarRascunho = async function () {
+    if (!formTarefa) return;
+    var dados = dadosDoFormulario();
+    var temConteudo = String(dados.titulo).trim() || String(dados.descricao).trim() ||
+      dados.alocacoes.some(function (l) {
+        return String(l.colaborador_id).trim() || String(l.descricao).trim();
+      });
+    if (!temConteudo) {
+      toast.addToast("error", "Preencha pelo menos o titulo, a descricao ou um colaborador para guardar o rascunho");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      var r;
+      if (formTarefa.rascunhoId) {
+        r = await api.put("/api/tarefas/rascunhos/" + formTarefa.rascunhoId, { dados: dados });
+      } else {
+        r = await api.post("/api/tarefas/rascunhos", { dados: dados });
+      }
+      toast.addToast("success", (r && r.mensagem) || "Rascunho guardado");
+      setFormTarefa(null);
+      await carregarRascunhos();
+    } catch (e) {
+      toast.addToast("error", e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  var eliminarRascunho = function (r) {
+    var rotulo = (r.dados && r.dados.titulo) || "Sem titulo";
+    setConfirmar({
+      titulo: "Eliminar Rascunho",
+      mensagem: "Eliminar o rascunho \"" + rotulo + "\"? Esta accao nao pode ser desfeita.",
+      variante: "perigo",
+      textoConfirmar: "Eliminar",
+      executar: async function () {
+        try {
+          await api.delete("/api/tarefas/rascunhos/" + r.id);
+          toast.addToast("success", "Rascunho eliminado");
+          await carregarRascunhos();
+        } catch (e) {
+          toast.addToast("error", e.message);
+        }
+      },
+    });
+  };
+
   var mudarLinha = function (indice, campo, valor) {
     setFormLinhas(function (actual) {
       var novo = actual.slice();
@@ -632,11 +767,18 @@ export default function TarefasPage() {
         };
         var r2 = await api.post("/api/tarefas", corpo);
         toast.addToast("success", r2.mensagem || "Tarefa atribuida com sucesso");
+        // A tarefa foi atribuida: o rascunho que lhe deu origem ja nao faz falta.
+        if (formTarefa.rascunhoId) {
+          try {
+            await api.delete("/api/tarefas/rascunhos/" + formTarefa.rascunhoId);
+          } catch (eRascunho) { /* nao bloquear a atribuicao */ }
+        }
       }
       setFormTarefa(null);
       if (detalhe) await actualizarDetalhe(detalhe.id);
       await carregar(1);
       await carregarStats();
+      await carregarRascunhos();
     } catch (e) {
       toast.addToast("error", e.message);
     } finally {
@@ -1009,12 +1151,12 @@ export default function TarefasPage() {
 
   var verMinhas = !!(ehGestor && meuColaboradorId && String(filtros.colaborador_id) === String(meuColaboradorId));
   var statsExibicao = [
-    { titulo: "Total", valor: stats ? stats.total : "…", cor: "text-on-surface" },
-    { titulo: "Pendentes", valor: stats ? (stats.por_estado.Pendente || 0) : "…", cor: "text-amber-600" },
-    { titulo: "Em Curso", valor: stats ? (stats.por_estado.Em_curso || 0) : "…", cor: "text-sky-600" },
-    { titulo: "Por Validar", valor: stats ? ((stats.por_estado.Aguarda_Validacao || 0) + (stats.por_estado.Concluida || 0)) : "…", cor: "text-amber-600" },
-    { titulo: "Validadas", valor: stats ? (stats.por_estado.Validada || 0) : "…", cor: "text-emerald-600" },
-    { titulo: "Atrasadas", valor: stats ? stats.atrasadas : "…", cor: "text-red-600" },
+    { titulo: "Total", valor: stats ? stats.total : "…", cor: "text-on-surface", limpar: true },
+    { titulo: "Pendentes", valor: stats ? (stats.por_estado.Pendente || 0) : "…", cor: "text-amber-600", estado: "Pendente" },
+    { titulo: "Em Curso", valor: stats ? (stats.por_estado.Em_curso || 0) : "…", cor: "text-sky-600", estado: "Em_curso" },
+    { titulo: "Por Validar", valor: stats ? ((stats.por_estado.Aguarda_Validacao || 0) + (stats.por_estado.Concluida || 0)) : "…", cor: "text-amber-600", estado: "Aguarda_Validacao" },
+    { titulo: "Validadas", valor: stats ? (stats.por_estado.Validada || 0) : "…", cor: "text-emerald-600", estado: "Validada" },
+    { titulo: "Atrasadas", valor: stats ? stats.atrasadas : "…", cor: "text-red-600", atrasadas: true },
     { titulo: "Nota média", valor: stats && stats.nota_media != null ? stats.nota_media : "—", cor: "text-primary" },
   ];
 
@@ -1083,22 +1225,74 @@ export default function TarefasPage() {
               Portal
             </Link>
             {ehGestor && (
-              <Button onClick={abrirNovo}>
-                <span className="material-symbols-outlined text-[18px]">add</span>
-                Nova Tarefa
-              </Button>
+              <>
+                <Button variant="outline" onClick={abrirRascunhos} title="Tarefas guardadas a meio">
+                  <span className="material-symbols-outlined text-[18px]">draft</span>
+                  Rascunhos
+                  {rascunhos.length > 0 && (
+                    <span className="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold">
+                      {rascunhos.length}
+                    </span>
+                  )}
+                </Button>
+                <Button onClick={abrirNovo}>
+                  <span className="material-symbols-outlined text-[18px]">add</span>
+                  Nova Tarefa
+                </Button>
+              </>
             )}
           </>
         }
       />
 
+      {ehGestor && rascunhos.length > 0 && (
+        <button
+          type="button"
+          onClick={abrirRascunhos}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-left hover:bg-amber-100 transition-colors"
+        >
+          <span className="material-symbols-outlined text-[20px] text-amber-600">draft</span>
+          <span className="text-[13px] text-amber-800">
+            Tem <strong>{rascunhos.length}</strong> rascunho(s) de tarefas por concluir.
+          </span>
+          <span className="ml-auto text-[12px] font-semibold text-amber-700 whitespace-nowrap">
+            Continuar &rarr;
+          </span>
+        </button>
+      )}
+
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         {statsExibicao.map(function (s, i) {
+          var filtravel = s.estado !== undefined || !!s.atrasadas || !!s.limpar;
+          var activo = s.limpar
+            ? (!filtros.estado && !filtros.atrasadas)
+            : (s.estado !== undefined ? filtros.estado === s.estado : !!filtros.atrasadas);
           return (
-            <div key={i} className="bg-surface-card border border-outline-variant rounded-xl p-4">
+            <button
+              key={i}
+              type="button"
+              disabled={!filtravel}
+              title={filtravel ? "Clique para filtrar a lista" : undefined}
+              onClick={function () {
+                if (s.limpar) {
+                  setFiltros(function (actual) {
+                    return Object.assign({}, actual, { estado: "", atrasadas: false });
+                  });
+                } else if (s.atrasadas) {
+                  alterarFiltro("atrasadas", !filtros.atrasadas);
+                } else if (s.estado !== undefined) {
+                  alterarFiltro("estado", filtros.estado === s.estado ? "" : s.estado);
+                }
+              }}
+              className={
+                "text-left bg-surface-card border rounded-xl p-4 transition-all " +
+                (filtravel ? "cursor-pointer hover:border-primary/60 hover:shadow-sm " : "cursor-default ") +
+                (activo ? "border-primary ring-2 ring-primary/15" : "border-outline-variant")
+              }
+            >
               <p className="text-[11px] font-medium text-outline">{s.titulo}</p>
               <p className={"text-[24px] font-bold mt-1 " + s.cor}>{s.valor}</p>
-            </div>
+            </button>
           );
         })}
       </section>
@@ -1113,7 +1307,7 @@ export default function TarefasPage() {
       )}
 
       <Toolbar>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 w-full">
           <div className="lg:col-span-2">
             <label className="text-[11px] font-medium text-on-surface-variant block mb-1">Pesquisar</label>
             <LiveSearchInput
@@ -1133,17 +1327,6 @@ export default function TarefasPage() {
               {ESTADOS_TAREFA.map(function (e) {
                 return <option key={e} value={e}>{LABEL_ESTADO[e]}</option>;
               })}
-            </select>
-          </div>
-          <div>
-            <label className="text-[11px] font-medium text-on-surface-variant block mb-1">Prioridade</label>
-            <select
-              value={filtros.prioridade}
-              onChange={function (e) { alterarFiltro("prioridade", e.target.value); }}
-              className={CAMPO}
-            >
-              <option value="">Todas</option>
-              {PRIORIDADES.map(function (p) { return <option key={p} value={p}>{p}</option>; })}
             </select>
           </div>
           {ehGestor && (
@@ -1223,16 +1406,44 @@ export default function TarefasPage() {
 
       <section className="bg-surface rounded-xl border border-outline-variant/30 shadow-sm overflow-hidden">
         <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[14px] font-semibold text-on-surface">
-            {ehGestor ? (verMinhas ? "As Minhas Tarefas" : "Tarefas") : "As Minhas Tarefas"}
-            <span className="ml-2 text-[12px] font-normal text-outline">({paginacao.total} registo(s))</span>
-          </h2>
+          <div>
+            <h2 className="text-[14px] font-semibold text-on-surface">
+              {ehGestor ? (verMinhas ? "As Minhas Tarefas" : "Tarefas") : "As Minhas Tarefas"}
+              <span className="ml-2 text-[12px] font-normal text-outline">({paginacao.total} registo(s))</span>
+            </h2>
+            <p className="mt-0.5 text-[11px] text-outline">
+              {filtros.ordenar === "prazo"
+                ? "Ordenadas pelo prazo mais próximo"
+                : filtros.ordenar === "atualizadas"
+                  ? "Últimas actualizadas primeiro"
+                  : "Tarefas mais recentes primeiro"}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-outline">sort</span>
+              <select
+                value={filtros.ordenar || "recentes"}
+                onChange={function (e) { alterarFiltro("ordenar", e.target.value); }}
+                title="Ordenar tarefas"
+                className="h-8 rounded-lg border border-outline-variant bg-surface px-2 text-[12px] text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="recentes">Mais recentes</option>
+                <option value="prazo">Prazo mais próximo</option>
+                <option value="atualizadas">Actualizadas</option>
+              </select>
+            </label>
             <span className="hidden sm:flex items-center gap-1.5 text-[11px] text-outline">
               <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
               Actualização automática a cada 10s
             </span>
             <div className="flex rounded-lg border border-outline-variant overflow-hidden">
+              <button
+                onClick={function () { setVisualizacao("recentes"); }}
+                className={"px-3 py-1.5 text-[12px] font-medium transition-colors " + (visualizacao === "recentes" ? "bg-primary text-white" : "text-on-surface-variant hover:bg-surface-container")}
+              >
+                Recentes
+              </button>
               <button
                 onClick={function () { setVisualizacao("tabela"); }}
                 className={"px-3 py-1.5 text-[12px] font-medium transition-colors " + (visualizacao === "tabela" ? "bg-primary text-white" : "text-on-surface-variant hover:bg-surface-container")}
@@ -1253,6 +1464,48 @@ export default function TarefasPage() {
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="px-5 pb-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] font-semibold text-outline uppercase tracking-wide mr-1">Prioridade</span>
+          <button
+            type="button"
+            onClick={function () { alterarFiltro("prioridade", ""); }}
+            className={
+              "px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors " +
+              (!filtros.prioridade ? "border-primary/50 bg-primary/10 text-primary" : "border-outline-variant text-on-surface-variant hover:bg-surface-container")
+            }
+          >
+            Todas
+          </button>
+          {PRIORIDADES.map(function (p) {
+            var activa = filtros.prioridade === p;
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={function () { alterarFiltro("prioridade", activa ? "" : p); }}
+                className={
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors " +
+                  (activa ? "border-primary/50 bg-primary/10 text-primary" : "border-outline-variant text-on-surface-variant hover:bg-surface-container")
+                }
+              >
+                <span className={"w-1.5 h-1.5 rounded-full " + (COR_PRIORIDADE_PONTO[p] || "bg-slate-400")} />
+                {p}
+              </button>
+            );
+          })}
+          {filtros.atrasadas && (
+            <button
+              type="button"
+              onClick={function () { alterarFiltro("atrasadas", false); }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-red-200 bg-red-50 text-[11px] font-medium text-red-700"
+            >
+              <span className="material-symbols-outlined text-[14px]">alarm</span>
+              Atrasadas
+              <span className="material-symbols-outlined text-[14px]">close</span>
+            </button>
+          )}
         </div>
 
         {loading ? (
@@ -1276,6 +1529,105 @@ export default function TarefasPage() {
               </button>
             ) : null}
           />
+        ) : visualizacao === "recentes" ? (
+          <div className="p-4 sm:p-5 space-y-2.5">
+            {tarefas.map(function (t) {
+              var atrasada = tarefaAtrasada(t, agora);
+              var minha = ehGestor ? null : minhaAlocacao(t, meuColaboradorId);
+              var estadoMostrar = minha ? minha.estado : t.estado;
+              var nomes = (t.alocacoes || [])
+                .map(function (a) { return a.colaborador ? a.colaborador.nome_completo : ""; })
+                .filter(Boolean);
+              var nota = notaExibicao(t, minha);
+              return (
+                <article
+                  key={t.id}
+                  className={
+                    "relative overflow-hidden rounded-xl border bg-surface-card pl-5 pr-3.5 py-3.5 sm:pl-6 sm:pr-4 sm:py-4 transition-all hover:border-primary/40 hover:shadow-sm " +
+                    (atrasada ? "border-red-200 bg-red-50/40" : "border-outline-variant/60")
+                  }
+                >
+                  <span
+                    aria-hidden="true"
+                    className={"absolute left-0 top-0 bottom-0 w-1 " + (COR_BARRA_PRIORIDADE[t.prioridade] || "bg-slate-300")}
+                  />
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={function () { abrirDetalhe(t); }}
+                          className="text-left text-[14px] font-semibold text-on-surface leading-tight hover:text-primary"
+                        >
+                          {t.titulo}
+                        </button>
+                        {atrasada && (
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-red-600">Atrasada</span>
+                        )}
+                        {nota !== null && (
+                          <span className="text-[11px] font-bold text-on-surface">{nota.toFixed(1)}/20</span>
+                        )}
+                      </div>
+                      {t.descricao && (
+                        <p className="mt-1 text-[12px] text-on-surface-variant line-clamp-2">{t.descricao}</p>
+                      )}
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-outline">
+                        <span className="inline-flex items-center gap-1 min-w-0">
+                          <span className="material-symbols-outlined text-[14px]">group</span>
+                          <span className="truncate max-w-[240px]">
+                            {ehGestor
+                              ? (nomes.length ? nomes.join(", ") : "Sem colaborador")
+                              : (minha ? textoJanela(minha) : "—")}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">schedule</span>
+                          {t.prazo
+                            ? "Até " + formatDate(t.prazo) + (t.prazo_hora ? " às " + String(t.prazo_hora).slice(0, 5) : "")
+                            : "Sem prazo"}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">history</span>
+                          Criada {formatDate(t.createdAt)}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                          <BarraProgresso valor={progressoTarefa(t, agora)} />
+                        </div>
+                        <div className="shrink-0">
+                          <ContagemRegressiva aloc={ehGestor ? contagemTarefa(t, agora) : minha} agora={agora} />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        <EstadoBadgePrioridade prioridade={t.prioridade} />
+                        <EstadoBadge estado={estadoMostrar} />
+                      </div>
+                      <div className="flex items-center gap-1.5 sm:mt-1">
+                        <button
+                          onClick={function () { abrirDetalhe(t); }}
+                          className="px-2.5 py-1.5 text-[11px] font-medium text-primary border border-primary/40 rounded-lg hover:bg-primary/5"
+                        >
+                          Detalhes
+                        </button>
+                        {ehGestor && (
+                          <button
+                            onClick={function () { editarTarefa(t); }}
+                            className="px-2.5 py-1.5 text-[11px] font-medium text-on-surface-variant border border-outline-variant rounded-lg hover:bg-surface-container"
+                          >
+                            Editar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {paginacaoBloc}
+          </div>
         ) : visualizacao === "kanban" ? (
           <div className="p-4">
             <p className="text-[11px] text-outline mb-3">
@@ -1594,11 +1946,22 @@ export default function TarefasPage() {
         <Modal
           isOpen={true}
           onClose={function () { setFormTarefa(null); }}
-          title={formTarefa.id ? "Editar Tarefa" : "Nova Tarefa"}
+          title={formTarefa.id ? "Editar Tarefa" : (formTarefa.rascunhoId ? "Continuar Rascunho" : "Nova Tarefa")}
           size={formTarefa.id ? "md" : "lg"}
           footer={
             <>
               <Button variant="outline" onClick={function () { setFormTarefa(null); }}>Cancelar</Button>
+              {!formTarefa.id && (
+                <Button
+                  variant="secondary"
+                  onClick={guardarRascunho}
+                  disabled={saving}
+                  title="Guardar sem atribuir. Pode continuar mais tarde em Rascunhos."
+                >
+                  <span className="material-symbols-outlined text-[18px]">save</span>
+                  {saving ? "A guardar..." : "Guardar Rascunho"}
+                </Button>
+              )}
               <Button onClick={guardarForm} disabled={saving}>
                 {saving ? "A guardar..." : (formTarefa.id ? "Guardar" : "Atribuir")}
               </Button>
@@ -1606,6 +1969,12 @@ export default function TarefasPage() {
           }
         >
           <form onSubmit={guardarForm} className="space-y-4">
+            {formTarefa.rascunhoId && (
+              <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-[12px] text-amber-800">
+                <span className="material-symbols-outlined text-[16px]">draft</span>
+                <span>A continuar um rascunho guardado. Ao clicar em <strong>Atribuir</strong>, a tarefa é criada e o rascunho é removido.</span>
+              </div>
+            )}
             <div>
               <label className="text-[11px] font-semibold text-on-surface-variant uppercase block mb-1">Titulo *</label>
               <input
@@ -1746,6 +2115,74 @@ export default function TarefasPage() {
               </div>
             )}
           </form>
+        </Modal>
+      )}
+
+      {modalRascunhos && (
+        <Modal
+          isOpen={true}
+          onClose={function () { setModalRascunhos(false); }}
+          title="Rascunhos de Tarefas"
+          size="md"
+          footer={<Button variant="outline" onClick={function () { setModalRascunhos(false); }}>Fechar</Button>}
+        >
+          <div className="space-y-3">
+            <p className="text-[12px] text-on-surface-variant">
+              Guarde tarefas incompletas e continue depois. Os rascunhos são privados: só você os vê.
+            </p>
+
+            {rascunhosLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : rascunhos.length === 0 ? (
+              <div className="text-center py-10 px-4 border border-dashed border-outline-variant rounded-xl bg-surface-container/30">
+                <span className="material-symbols-outlined text-[40px] text-outline">draft</span>
+                <p className="mt-2 text-[14px] font-semibold text-on-surface">Nenhum rascunho guardado</p>
+                <p className="mt-1 text-[12px] text-on-surface-variant">
+                  Ao criar uma tarefa, use <strong>Guardar Rascunho</strong> para a retomar mais tarde.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {rascunhos.map(function (r) {
+                  var d = r.dados || {};
+                  var alocacoes = Array.isArray(d.alocacoes) ? d.alocacoes : [];
+                  var nColabs = alocacoes.filter(function (a) { return a && a.colaborador_id; }).length;
+                  var rotulo = String(d.titulo || "").trim() || String(d.descricao || "").trim() || "Rascunho sem título";
+                  return (
+                    <div key={r.id} className="border border-outline-variant/60 rounded-xl p-3 bg-surface-card hover:border-primary/40 transition-colors">
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] font-semibold text-on-surface truncate">{rotulo}</p>
+                          <p className="mt-1 text-[11px] text-outline">
+                            Guardado {formatDateTime(r.updatedAt)} &middot; {nColabs} colaborador(es) &middot; Prioridade {d.prioridade || "Media"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button size="sm" onClick={function () { continuarRascunho(r); }}>
+                            <span className="material-symbols-outlined text-[16px]">edit</span>
+                            Continuar
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            onClick={function () { eliminarRascunho(r); }}
+                            title="Eliminar rascunho"
+                            aria-label="Eliminar rascunho"
+                            className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </Modal>
       )}
 
