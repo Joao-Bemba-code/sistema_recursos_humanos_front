@@ -852,6 +852,7 @@ export default function ColaboradoresPage() {
                   <div className="sm:col-span-2">
                     <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">IBAN</label>
                     <input name="iban" value={form.iban || ""} onChange={handleInput} placeholder="AO06 0040 0000 1234 5678 9012 3" className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
+                    <p className="text-[11px] text-on-surface-variant/60 px-1 mt-1.5">Pode escrever com espaços ou pontos. O sistema remove-os ao guardar. IBAN de Angola tem 25 caracteres (AO06 + 21).</p>
                   </div>
                 </div>
               )}
