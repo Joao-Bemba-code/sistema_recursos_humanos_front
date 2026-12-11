@@ -12,8 +12,18 @@ var TIPO_LABELS = {
   adiantamento: "Adiantamento",
   justificacao: "Justificação",
   aumento: "Aumento",
+  dispensa: "Dispensa",
+  licenca: "Licença",
   credito: "Crédito",
+  carta: "Carta/Declaração",
   outro: "Outro",
+};
+
+var TIPOS_CARTA_LABELS = {
+  declaracao_trabalho: "Declaração de Trabalho",
+  declaracao_remuneracao: "Declaração de Remuneração",
+  declaracao_vinculo: "Declaração de Vínculo Laboral",
+  outra: "Outra declaração",
 };
 
 // Etiquetas do estado. "processando" mostra-se como "Em análise" para o
@@ -75,6 +85,7 @@ export default function PedidosPage() {
   var [parcelasCredito, setParcelasCredito] = useState("");
   var [baixandoFicha, setBaixandoFicha] = useState(false);
   var [baixandoFichaDispensa, setBaixandoFichaDispensa] = useState(false);
+  var [baixandoPdfPedido, setBaixandoPdfPedido] = useState(false);
   var [anexandoAssinado, setAnexandoAssinado] = useState(false);
   var docUrlRef = useRef("");
   var [confirmDelete, setConfirmDelete] = useState({ open: false, id: null, titulo: "" });
@@ -191,6 +202,23 @@ export default function PedidosPage() {
       setMsg({ tipo: "erro", texto: e.message || "Não foi possível gerar a ficha de dispensa" });
       setTimeout(function () { setMsg(null); }, 4000);
     }).finally(function () { setBaixandoFichaDispensa(false); });
+  };
+
+  // PDF do pedido: funciona para qualquer tipo (carta, dispensa, férias...).
+  var baixarPdfPedido = function (pedido) {
+    var alvo = pedido || pedidoDetalhe;
+    if (!alvo || !alvo.id) return;
+    setBaixandoPdfPedido(true);
+    var colab = alvo.colaborador || {};
+    var numero = colab.numero_colaborador || "colaborador";
+    api.downloadFile(
+      "/api/pedidos/" + alvo.id + "/pdf",
+      "pedido-" + (alvo.tipo || "pedido") + "-" + numero + ".pdf",
+      "Não foi possível gerar o PDF do pedido"
+    ).catch(function (e) {
+      setMsg({ tipo: "erro", texto: e.message || "Não foi possível gerar o PDF do pedido" });
+      setTimeout(function () { setMsg(null); }, 4000);
+    }).finally(function () { setBaixandoPdfPedido(false); });
   };
 
   var anexarFichaAssinada = function (e) {
@@ -343,7 +371,7 @@ export default function PedidosPage() {
 
       <div>
         <h1 className="text-[20px] font-semibold text-on-surface">Pedidos dos Colaboradores</h1>
-        <p className="text-[13px] text-outline mt-0.5">Gerir pedidos de férias, adiantamentos e justificações</p>
+        <p className="text-[13px] text-outline mt-0.5">Gerir pedidos de férias, adiantamentos, justificações e cartas</p>
       </div>
 
       {msg && (
@@ -406,7 +434,10 @@ export default function PedidosPage() {
               <option value="adiantamento">Adiantamento</option>
               <option value="justificacao">Justificação</option>
               <option value="aumento">Aumento</option>
+              <option value="dispensa">Dispensa</option>
+              <option value="licenca">Licença</option>
               <option value="credito">Crédito</option>
+              <option value="carta">Carta/Declaração</option>
             </select>
           </div>
         </div>
@@ -449,6 +480,14 @@ export default function PedidosPage() {
                       <td className="px-4 py-3 text-[12px] text-outline">{timeAgo(p.createdAt)}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={function () { baixarPdfPedido(p); }}
+                            disabled={baixandoPdfPedido}
+                            title="Descarregar PDF do pedido"
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-primary hover:bg-primary/5 transition-colors disabled:opacity-50"
+                          >
+                            PDF
+                          </button>
                           <button
                             onClick={function () { handleVerDetalhe(p); }}
                             className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
@@ -515,6 +554,13 @@ export default function PedidosPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[11px] text-outline">{timeAgo(p.createdAt)}</span>
                     <div className="flex flex-wrap gap-1 ml-auto">
+                      <button
+                        onClick={function () { baixarPdfPedido(p); }}
+                        disabled={baixandoPdfPedido}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-primary border border-primary/30 hover:bg-primary/5 transition-colors disabled:opacity-50"
+                      >
+                        PDF
+                      </button>
                       <button
                         onClick={function () { handleVerDetalhe(p); }}
                         className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-primary border border-primary/30 hover:bg-primary/5 transition-colors"
@@ -592,6 +638,16 @@ export default function PedidosPage() {
                 <p className="text-[15px] font-semibold text-on-surface mt-0.5">{pedidoDetalhe.titulo}</p>
                 <p className="text-[12px] text-outline">{TIPO_LABELS[pedidoDetalhe.tipo] || pedidoDetalhe.tipo}</p>
               </div>
+
+              <button
+                type="button"
+                onClick={function () { baixarPdfPedido(pedidoDetalhe); }}
+                disabled={baixandoPdfPedido}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-primary text-white text-[13px] font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[17px]">{baixandoPdfPedido ? "hourglass_empty" : "download"}</span>
+                {baixandoPdfPedido ? "A gerar PDF..." : "Descarregar PDF do pedido"}
+              </button>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -724,6 +780,32 @@ export default function PedidosPage() {
                     <span className="material-symbols-outlined text-[16px]">{baixandoFichaDispensa ? "hourglass_empty" : "download"}</span>
                     {baixandoFichaDispensa ? "A gerar..." : "Descarregar ficha de dispensa"}
                   </button>
+                </div>
+              )}
+
+              {pedidoDetalhe.tipo === "carta" && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-[11px] text-outline uppercase tracking-wide">Tipo de carta</p>
+                      <p className="text-[13px] text-on-surface-variant mt-0.5">{TIPOS_CARTA_LABELS[dadosDetalhe.tipo_carta] || "Declaração"}</p>
+                    </div>
+                    {dadosDetalhe.destinatario && (
+                      <div>
+                        <p className="text-[11px] text-outline uppercase tracking-wide">Destinatário</p>
+                        <p className="text-[13px] text-on-surface-variant mt-0.5">{dadosDetalhe.destinatario}</p>
+                      </div>
+                    )}
+                    {dadosDetalhe.finalidade && (
+                      <div className="col-span-2">
+                        <p className="text-[11px] text-outline uppercase tracking-wide">Finalidade</p>
+                        <p className="text-[13px] text-on-surface-variant mt-0.5">{dadosDetalhe.finalidade}</p>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-on-surface-variant/70 bg-surface-container rounded-lg px-3 py-2">
+                    O PDF inclui os dados do colaborador, os dados do pedido e o campo de assinatura do responsável. Mostra sempre o estado atual do pedido.
+                  </p>
                 </div>
               )}
 

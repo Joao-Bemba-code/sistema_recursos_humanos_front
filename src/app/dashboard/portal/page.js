@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 import PageHeader from "@/components/ui/PageHeader";
 import LiveSearchInput from "@/components/ui/LiveSearchInput";
 
-var TIPO_LABELS = { ferias: "Férias", adiantamento: "Adiantamento", justificacao: "Justificação", aumento: "Aumento", dispensa: "Dispensa", licenca: "Licença", credito: "Crédito", outro: "Outro" };
+var TIPO_LABELS = { ferias: "Férias", adiantamento: "Adiantamento", justificacao: "Justificação", aumento: "Aumento", dispensa: "Dispensa", licenca: "Licença", credito: "Crédito", carta: "Carta/Declaração", outro: "Outro" };
 var TIPOS_SOLICITACAO = [
   { value: "ferias", label: "Férias" },
   { value: "dispensa", label: "Dispensa" },
@@ -18,7 +18,14 @@ var TIPOS_SOLICITACAO = [
   { value: "aumento", label: "Aumento Salarial" },
   { value: "justificacao", label: "Justificação" },
   { value: "credito", label: "Crédito" },
+  { value: "carta", label: "Carta / Declaração" },
   { value: "outro", label: "Outro" },
+];
+var TIPOS_CARTA = [
+  { value: "declaracao_trabalho", label: "Declaração de Trabalho" },
+  { value: "declaracao_remuneracao", label: "Declaração de Remuneração" },
+  { value: "declaracao_vinculo", label: "Declaração de Vínculo Laboral" },
+  { value: "outra", label: "Outra declaração" },
 ];
 var MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 var TIPOS_PRESENCA = [
@@ -338,7 +345,8 @@ export default function PortalPage() {
   var [showSolicitacaoModal, setShowSolicitacaoModal] = useState(false);
   var [showPasswordModal, setShowPasswordModal] = useState(false);
   var [justificacaoForm, setJustificacaoForm] = useState({ falta: null, tipo: "Atestado_Medico", ficheiro: null });
-  var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", ficheiro: null });
+  var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", ficheiro: null });
+  var [baixandoCartaPortal, setBaixandoCartaPortal] = useState(false);
   var [elegibilidadeCredito, setElegibilidadeCredito] = useState(null);
   var [passwordForm, setPasswordForm] = useState({ atual: "", nova: "", confirmar: "" });
   var [passwordMsg, setPasswordMsg] = useState("");
@@ -607,6 +615,19 @@ export default function PortalPage() {
     }
   };
 
+  var baixarCartaPortal = function (pedido) {
+    if (!pedido || pedido.tipo !== "carta") return;
+    setBaixandoCartaPortal(true);
+    var nome = String(pedido.titulo || "declaracao").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+    api.downloadFile(
+      "/api/pedidos/" + pedido.id + "/carta",
+      "carta-" + (nome || "declaracao") + ".pdf",
+      "Não foi possível gerar a carta"
+    ).catch(function (e) {
+      toast.addToast("error", e.message || "Não foi possível gerar a carta");
+    }).finally(function () { setBaixandoCartaPortal(false); });
+  };
+
   var handleSubmitSolicitacao = function (e) {
     e.preventDefault();
     if (!solicitacaoForm.tipo || !solicitacaoForm.titulo) return;
@@ -624,11 +645,16 @@ export default function PortalPage() {
       dados.valor = solicitacaoForm.valor_credito;
       dados.parcelas = solicitacaoForm.parcelas_credito;
     }
+    if (solicitacaoForm.tipo === "carta") {
+      dados.tipo_carta = solicitacaoForm.tipo_carta;
+      dados.destinatario = solicitacaoForm.destinatario;
+      dados.finalidade = solicitacaoForm.descricao;
+    }
     formData.append("dados", JSON.stringify(dados));
     if (solicitacaoForm.ficheiro) formData.append("ficheiro", solicitacaoForm.ficheiro);
     api.upload("/api/pedidos", formData).then(function () {
       setShowSolicitacaoModal(false);
-      setSolicitacaoForm({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", ficheiro: null });
+      setSolicitacaoForm({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", ficheiro: null });
       setElegibilidadeCredito(null);
       return api.get("/api/portal/stats");
     }).then(function (res) { if (res && res.dados) setPortalData(res.dados); })
@@ -1391,6 +1417,7 @@ export default function PortalPage() {
                     <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Título</th>
                     <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Estado</th>
                     <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Data</th>
+                    <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Carta</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
@@ -1401,6 +1428,16 @@ export default function PortalPage() {
                         <td className="px-4 py-2.5 text-[13px] text-on-surface font-medium">{p.titulo || "—"}</td>
                         <td className="px-4 py-2.5"><span className={"text-[11px] font-semibold px-2 py-0.5 rounded " + estadoClasses(p.estado)}>{estadoPedidoLabel(p.estado)}</span></td>
                         <td className="px-4 py-2.5 text-[12px] text-outline"><time dateTime={String(p.createdAt || p.data_criacao || "").slice(0, 10)}>{formatDate(p.createdAt || p.data_criacao)}</time></td>
+                        <td className="px-4 py-2.5 text-right">
+                          {p.tipo === "carta" && p.estado === "aprovado" ? (
+                            <button type="button" onClick={function () { baixarCartaPortal(p); }} disabled={baixandoCartaPortal} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 disabled:opacity-50 transition-colors">
+                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+                              PDF
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-outline">—</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -1419,6 +1456,12 @@ export default function PortalPage() {
                       <span className="text-[11px] text-on-surface-variant">{TIPO_LABELS[p.tipo] || p.tipo}</span>
                       <time dateTime={String(p.createdAt || p.data_criacao || "").slice(0, 10)} className="text-[11px] text-outline">{formatDate(p.createdAt || p.data_criacao)}</time>
                     </div>
+                    {p.tipo === "carta" && p.estado === "aprovado" && (
+                      <button type="button" onClick={function () { baixarCartaPortal(p); }} disabled={baixandoCartaPortal} className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 disabled:opacity-50 transition-colors">
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+                        Descarregar carta (PDF)
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -1455,8 +1498,11 @@ export default function PortalPage() {
               <div>
                 <label className="text-[11px] font-medium text-on-surface-variant block mb-1">Tipo</label>
                 <select value={solicitacaoForm.tipo} onChange={function (e) {
-                  setSolicitacaoForm(Object.assign({}, solicitacaoForm, { tipo: e.target.value }));
-                  verificarElegibilidade(e.target.value, solicitacaoForm.valor_credito, solicitacaoForm.parcelas_credito);
+                  var novoTipo = e.target.value;
+                  var extra = {};
+                  if (novoTipo === "carta" && !solicitacaoForm.titulo) extra.titulo = "Pedido de Carta/Declaração";
+                  setSolicitacaoForm(Object.assign({}, solicitacaoForm, { tipo: novoTipo }, extra));
+                  verificarElegibilidade(novoTipo, solicitacaoForm.valor_credito, solicitacaoForm.parcelas_credito);
                 }} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors">
                   {TIPOS_SOLICITACAO.map(function (t) { return <option key={t.value} value={t.value}>{t.label}</option>; })}
                 </select>
@@ -1466,10 +1512,26 @@ export default function PortalPage() {
                 <input type="text" value={solicitacaoForm.titulo} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { titulo: e.target.value })); }} placeholder="Ex.: Dispensa por motivos pessoais" required className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-on-surface-variant block mb-1">Conteúdo</label>
-                <textarea value={solicitacaoForm.descricao} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { descricao: e.target.value })); }} rows={2} placeholder="Descreva o motivo da solicitação" className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors resize-none" />
+                <label className="text-[11px] font-medium text-on-surface-variant block mb-1">{solicitacaoForm.tipo === "carta" ? "Finalidade / conteúdo" : "Conteúdo"}</label>
+                <textarea value={solicitacaoForm.descricao} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { descricao: e.target.value })); }} rows={2} placeholder={solicitacaoForm.tipo === "carta" ? "Ex.: Para apresentar no banco, embaixada ou processo de crédito" : "Descreva o motivo da solicitação"} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors resize-none" />
               </div>
-              {solicitacaoForm.tipo !== "credito" ? (
+              {solicitacaoForm.tipo === "carta" ? (
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="carta-tipo" className="text-[11px] font-medium text-on-surface-variant block mb-1">Tipo de carta</label>
+                    <select id="carta-tipo" value={solicitacaoForm.tipo_carta} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { tipo_carta: e.target.value })); }} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors">
+                      {TIPOS_CARTA.map(function (t) { return <option key={t.value} value={t.value}>{t.label}</option>; })}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="carta-destinatario" className="text-[11px] font-medium text-on-surface-variant block mb-1">Destinatário (opcional)</label>
+                    <input id="carta-destinatario" type="text" value={solicitacaoForm.destinatario} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { destinatario: e.target.value })); }} placeholder="Ex.: Banco BAI, Embaixada de Portugal" className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                  </div>
+                  <p className="text-[11px] text-on-surface-variant/70 bg-surface-container rounded-lg px-3 py-2">
+                    O pedido segue para o RH. Depois de aprovado, o PDF com os seus dados e a assinatura do responsável fica disponível no painel.
+                  </p>
+                </div>
+              ) : solicitacaoForm.tipo !== "credito" ? (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>

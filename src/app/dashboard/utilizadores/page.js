@@ -156,6 +156,18 @@ export default function UtilizadoresPage() {
     setShowModal(true);
   };
 
+  // Liga uma conta já existente (mesmo email) ao colaborador, sem duplicar.
+  var ligarContaExistente = async function (u) {
+    if (!u || !u.conta_existente) return;
+    try {
+      await api.put("/api/users/" + u.conta_existente.id, { colaborador_id: u.colaborador_id });
+      toast.addToast("success", "Conta existente ligada ao colaborador");
+      carregarUtilizadores(paginacao.pagina);
+    } catch (e) {
+      toast.addToast("error", e.message);
+    }
+  };
+
   var abrirEditar = function (u) {
     var perfisIds = [];
     if (Array.isArray(u.perfis) && u.perfis.length > 0) {
@@ -227,8 +239,8 @@ export default function UtilizadoresPage() {
         toast.addToast("success", "Utilizador atualizado com sucesso");
       } else {
         payload.password = form.password;
-        await api.post("/api/users", payload);
-        toast.addToast("success", "Utilizador criado com sucesso");
+        var respCriar = await api.post("/api/users", payload);
+        toast.addToast("success", (respCriar && respCriar.mensagem) || "Utilizador criado com sucesso");
       }
       setShowModal(false);
       carregarUtilizadores(paginacao.pagina);
@@ -494,6 +506,12 @@ export default function UtilizadoresPage() {
                                 Também colaborador{u.colaborador.numero_colaborador ? " (" + u.colaborador.numero_colaborador + ")" : ""}
                               </span>
                             )}
+                            {u.sem_conta && u.conta_existente && (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-primary/80 mt-0.5">
+                                <span className="material-symbols-outlined text-[12px]">link</span>
+                                Conta existente: @{u.conta_existente.username}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -547,10 +565,22 @@ export default function UtilizadoresPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end">
                           {u.sem_conta ? (
-                            <Button onClick={function () { abrirNovo(u); }} variant="default" size="sm">
-                              <span className="material-symbols-outlined text-[15px]">person_add</span>
-                              Criar conta
-                            </Button>
+                            u.conta_existente ? (
+                              <Button
+                                onClick={function () { ligarContaExistente(u); }}
+                                variant="default"
+                                size="sm"
+                                title={"Ligar a conta existente @" + u.conta_existente.username + " a este colaborador"}
+                              >
+                                <span className="material-symbols-outlined text-[15px]">link</span>
+                                Ligar conta
+                              </Button>
+                            ) : (
+                              <Button onClick={function () { abrirNovo(u); }} variant="default" size="sm">
+                                <span className="material-symbols-outlined text-[15px]">person_add</span>
+                                Criar conta
+                              </Button>
+                            )
                           ) : (
                             <>
                               <Button onClick={function () { abrirEditar(u); }} variant="ghost" size="icon-sm" title="Editar">
