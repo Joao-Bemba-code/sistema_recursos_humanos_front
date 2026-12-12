@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 var ALL_MODULES = [
   { label: "Portal", href: "/dashboard/portal", icon: "person", modulo: "portal" },
   { label: "Colaboradores", href: "/dashboard/colaboradores", icon: "badge", modulo: "colaboradores" },
+  { label: "Gestão Documental", href: "/dashboard/documentos", icon: "folder_open", modulo: "documentos_colaborador" },
   { label: "Contratos", href: "/dashboard/contratos", icon: "description", modulo: "contratos" },
   { label: "Departamentos", href: "/dashboard/departamentos", icon: "corporate_fare", modulo: "departamentos" },
   { label: "Assiduidade", href: "/dashboard/assiduidade", icon: "timer", modulo: "assiduidade" },
@@ -89,6 +90,64 @@ function StatCard({ label, value, icon, borderColor, trendLabel, index, loading 
 var CONTRATO_COLORS = { "Efetivo": "bg-primary", "Termo Certo": "bg-secondary", "Estágio": "bg-success", "Prestação Serviço": "bg-warning", "Temporário": "bg-error" };
 
 var TIPO_LABEL = { "Determinado": "Termo Certo", "Indeterminado": "Efetivo", "Prestacao_Servicos": "Prestação Serviço", "Estagio": "Estágio", "Temporario": "Temporário" };
+
+// Cartão de uma secção de módulos. Fica fechado e abre ao clicar no título.
+function SecaoModulos({ sec }) {
+  var [aberto, setAberto] = useState(false);
+  return (
+    <div className="bg-surface rounded-xl border border-outline-variant/15">
+      <button
+        type="button"
+        onClick={function () { setAberto(!aberto); }}
+        aria-expanded={aberto}
+        aria-controls={"secao-" + sec.titulo.replace(/\s+/g, "-")}
+        className="w-full flex items-center justify-between gap-3 p-4 text-left rounded-xl hover:bg-primary/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-primary/8 text-primary flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{sec.icon}</span>
+          </div>
+          <h4 className="text-[13px] font-bold text-on-surface truncate">{sec.titulo}</h4>
+        </div>
+        <div className="flex items-center shrink-0">
+          <svg
+            className={"w-4 h-4 text-on-surface-variant/60 transition-transform " + (aberto ? "rotate-90" : "")}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </button>
+
+      {aberto && (
+        <nav
+          id={"secao-" + sec.titulo.replace(/\s+/g, "-")}
+          aria-label={sec.titulo}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-4 pb-4"
+        >
+          {sec.itens.map(function (m) {
+            return (
+              <Link
+                key={m.label}
+                href={m.href}
+                aria-label={"Abrir módulo " + m.label}
+                className="group flex items-center gap-3 rounded-lg border border-transparent px-2.5 py-2 hover:bg-primary/[0.04] hover:border-outline-variant/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <div className="w-9 h-9 rounded-lg bg-surface-container/70 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary/10 transition-colors" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[20px]">{m.icon}</span>
+                </div>
+                <span className="text-[12px] font-medium text-on-surface leading-tight">{m.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   var auth = useAuth();
@@ -350,10 +409,15 @@ export default function DashboardPage() {
 
       <section aria-labelledby="modulos-titulo">
         <div className="flex items-center justify-between mb-4">
-          <h3 id="modulos-titulo" className="text-lg font-bold text-on-surface">Módulos</h3>
+          <div>
+            <h3 id="modulos-titulo" className="text-lg font-bold text-on-surface">Módulos</h3>
+            <p className="text-[12px] text-on-surface-variant/60 mt-0.5 hidden md:block">Acesso rápido organizado por área.</p>
+          </div>
           <span className="badge badge-primary">{modulosVisiveis.length} Módulos</span>
         </div>
-        <nav aria-label="Módulos do sistema" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+
+        {/* Mobile: mantém o layout actual (como está) */}
+        <nav aria-label="Módulos do sistema" className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:hidden">
           {modulosVisiveis.map(function (m) {
             return (
               <Link
@@ -370,6 +434,36 @@ export default function DashboardPage() {
             );
           })}
         </nav>
+
+        {/* Desktop: módulos agrupados por secções (mais compacto e limpo) */}
+        <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {(() => {
+            var SECOES = [
+              { titulo: "Meu espaço", icon: "person", chaves: ["Portal", "Pedidos", "As Minhas Formações", "Mensagens", "Tarefas"] },
+              { titulo: "Pessoas", icon: "groups", chaves: ["Colaboradores", "Gestão Documental", "Contratos", "Departamentos"] },
+              { titulo: "Tempo e assiduidade", icon: "schedule", chaves: ["Assiduidade", "Escalas e Turnos", "Faltas e Atrasos", "Férias"] },
+              { titulo: "Desempenho e disciplina", icon: "workspace_premium", chaves: ["Avaliação", "Formação", "Advertências", "Processos Disciplinares"] },
+              { titulo: "Financeiro e relatórios", icon: "payments", chaves: ["Folha Salarial", "Créditos", "Relatórios"] },
+              { titulo: "Administração", icon: "settings", chaves: ["Comunicados", "Configurações", "Utilizadores"] },
+            ];
+            var usados = {};
+            var secoesVisiveis = SECOES.map(function (sec) {
+              var itens = [];
+              sec.chaves.forEach(function (chave) {
+                for (var i = 0; i < modulosVisiveis.length; i++) {
+                  if (modulosVisiveis[i].label === chave) { itens.push(modulosVisiveis[i]); usados[chave] = true; break; }
+                }
+              });
+              return { titulo: sec.titulo, icon: sec.icon, itens: itens };
+            }).filter(function (sec) { return sec.itens.length > 0; });
+            var restantes = modulosVisiveis.filter(function (m) { return !usados[m.label]; });
+            if (restantes.length > 0) secoesVisiveis.push({ titulo: "Outros", icon: "apps", itens: restantes });
+
+            return secoesVisiveis.map(function (sec) {
+              return <SecaoModulos key={sec.titulo} sec={sec} />;
+            });
+          })()}
+        </div>
       </section>
     </div>
   );

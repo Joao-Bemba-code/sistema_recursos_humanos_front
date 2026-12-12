@@ -34,6 +34,7 @@ export const NAV_ITEMS = [
     titulo: "Gestão de Pessoas",
     items: [
       { label: "Colaboradores", href: "/dashboard/colaboradores", icon: "group", modulo: "colaboradores" },
+      { label: "Gestão Documental", href: "/dashboard/documentos", icon: "folder_open", modulo: "documentos_colaborador" },
       { label: "Atividades", href: "/dashboard/atividades", icon: "history", modulo: "atividades" },
       { label: "Contratos", href: "/dashboard/contratos", icon: "description", modulo: "contratos" },
       { label: "Departamentos", href: "/dashboard/departamentos", icon: "apartment", modulo: "departamentos" },

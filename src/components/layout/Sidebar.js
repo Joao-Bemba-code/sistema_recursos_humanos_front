@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS, moduloVisivelPara } from "@/lib/constants";
@@ -53,6 +54,22 @@ export default function Sidebar({ collapsed, onToggle }) {
       items: group.items.filter((item) => moduloVisivelPara(item.modulo, auth)),
     })).filter((group) => group.items.length > 0);
 
+  // Grupos ficam como acordeão: só um aberto de cada vez.
+  // O grupo aberto por omissão é o da página atual.
+  const [grupoEscolhido, setGrupoEscolhido] = useState(null);
+
+  const grupoDaPagina = gruposVisiveis.find((group) =>
+    group.items.some((item) =>
+      pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
+    )
+  );
+  const grupoAberto =
+    grupoEscolhido && grupoEscolhido.pathname === pathname
+      ? grupoEscolhido.titulo
+      : grupoDaPagina
+        ? grupoDaPagina.titulo
+        : null;
+
   return (
     <aside className={`fixed left-0 top-0 h-full z-40 bg-surface-card border-r border-outline-variant transition-all duration-300 ${collapsed ? "w-[68px]" : "w-60"}`}>
       <div className={`flex items-center h-16 border-b border-outline-variant ${collapsed ? "justify-center px-2" : "px-5"}`}>
@@ -76,13 +93,35 @@ export default function Sidebar({ collapsed, onToggle }) {
       </div>
 
       <nav className="no-scrollbar mt-2 px-2 space-y-3 overflow-y-auto h-[calc(100%-4rem)] pb-3" aria-label="Navegação principal">
-        {gruposVisiveis.map((group, gIdx) => (
+        {gruposVisiveis.map((group, gIdx) => {
+          const aberto = grupoAberto === group.titulo;
+          return (
           <div key={gIdx}>
             {!collapsed && (
-              <p className="px-2.5 mb-1 text-[9px] font-semibold text-outline uppercase tracking-widest">
-                {group.titulo}
-              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setGrupoEscolhido({
+                    titulo: aberto ? null : group.titulo,
+                    pathname,
+                  })
+                }
+                aria-expanded={aberto}
+                className="w-full flex items-center justify-between gap-1 px-2.5 mb-1 py-1 rounded-md text-[9px] font-semibold text-outline uppercase tracking-widest hover:text-on-surface hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <span className="truncate">{group.titulo}</span>
+                <svg
+                  className={`w-3 h-3 flex-shrink-0 transition-transform ${aberto ? "rotate-90" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             )}
+            {aberto && (
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
@@ -107,8 +146,10 @@ export default function Sidebar({ collapsed, onToggle }) {
                 );
               })}
             </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       <button
