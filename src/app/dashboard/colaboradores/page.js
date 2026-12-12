@@ -39,6 +39,35 @@ var formatarDescanso = function (texto) {
 };
 
 export default function ColaboradoresPage() {
+  const toast = useToast();
+  const { hasPermission } = useAuth();
+  const podeVerDocumentos = hasPermission("documentos_colaborador", "read");
+  const podeEditarDocumentos = hasPermission("documentos_colaborador", "update") || hasPermission("documentos_colaborador", "create");
+  const podeDescarregarDocumentos = hasPermission("documentos_colaborador", "download");
+  const [colaboradores, setColaboradores] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState("");
+  const [filtroUnidade, setFiltroUnidade] = useState("");
+  const [filtroDepartamento, setFiltroDepartamento] = useState("");
+  const [unidades, setUnidades] = useState([]);
+  const [departamentos, setDepartamentos] = useState([]);
+  const [paginacao, setPaginacao] = useState({ total: 0, pagina: 1, total_paginas: 1 });
+  const [showModal, setShowModal] = useState(false);
+  const [editando, setEditando] = useState(null);
+  const [form, setForm] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null, nome: "" });
+  const [aba, setAba] = useState("pessoal");
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [colaboradorView, setColaboradorView] = useState(null);
+  const [statusDropdown, setStatusDropdown] = useState({ open: false, id: null });
+  const [avaliacoesColab, setAvaliacoesColab] = useState([]);
+  const [documentosView, setDocumentosView] = useState([]);
+  const [documentosViewLoading, setDocumentosViewLoading] = useState(false);
+  const editandoRef = useRef(null);
+
   useEffect(() => {
     api.get("/api/unidades?page=1&limit=9999").then(function (data) {
       setUnidades((data && data.dados) || []);
@@ -47,6 +76,25 @@ export default function ColaboradoresPage() {
       setDepartamentos((data && data.dados) || []);
     }).catch(function () {});
   }, []);
+
+  const carregar = async (page = 1) => {
+    setLoading(true);
+    try {
+      let url = `/api/colaboradores?page=${page}&limit=15`;
+      if (search) url += `&search=${encodeURIComponent(search)}`;
+      if (filtroEstado) url += `&estado=${filtroEstado}`;
+      if (filtroTipo) url += `&tipo_colaborador=${filtroTipo}`;
+      if (filtroDepartamento) url += `&departamento_id=${filtroDepartamento}`;
+      if (filtroUnidade) url += `&unidade_id=${filtroUnidade}`;
+      const data = await api.get(url);
+      setColaboradores(data.dados);
+      setPaginacao(data.paginacao);
+    } catch (e) {
+      toast.addToast("error", e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   var escolherDepartamento = function (id) {
     setFiltroDepartamento(id);
@@ -245,66 +293,6 @@ export default function ColaboradoresPage() {
       dias.sort();
     }
     setForm({ ...form, dias_descanso: dias.join(",") });
-  };
-
-  useEffect(function () {
-    if (typeof window === 'undefined') return;
-    var params = new URLSearchParams(window.location.search || '');
-    var abrir = params.get('abrir');
-    var tab = params.get('tab');
-    if (!abrir) return;
-    api.get('/api/colaboradores/' + abrir).then(function (r) {
-      var c = (r && r.dados) || r;
-      if (!c || !c.id) return;
-      if (tab === 'documentos') { abrirEditar(c); setAba('documentos'); } else { abrirVer(c); }
-    }).catch(function () {});
-  }, []);
-  const toast = useToast();
-  const { hasPermission } = useAuth();
-  const podeVerDocumentos = hasPermission("documentos_colaborador", "read");
-  const podeEditarDocumentos = hasPermission("documentos_colaborador", "update") || hasPermission("documentos_colaborador", "create");
-  const podeDescarregarDocumentos = hasPermission("documentos_colaborador", "download");
-  const [colaboradores, setColaboradores] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filtroEstado, setFiltroEstado] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState("");
-  const [filtroUnidade, setFiltroUnidade] = useState("");
-  const [filtroDepartamento, setFiltroDepartamento] = useState("");
-  const [unidades, setUnidades] = useState([]);
-  const [departamentos, setDepartamentos] = useState([]);
-  const [paginacao, setPaginacao] = useState({ total: 0, pagina: 1, total_paginas: 1 });
-  const [showModal, setShowModal] = useState(false);
-  const [editando, setEditando] = useState(null);
-  const [form, setForm] = useState({});
-  const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null, nome: "" });
-  const [aba, setAba] = useState("pessoal");
-  const [showViewModal, setShowViewModal] = useState(false);
-  const [colaboradorView, setColaboradorView] = useState(null);
-  const [statusDropdown, setStatusDropdown] = useState({ open: false, id: null });
-  const [avaliacoesColab, setAvaliacoesColab] = useState([]);
-  const [documentosView, setDocumentosView] = useState([]);
-  const [documentosViewLoading, setDocumentosViewLoading] = useState(false);
-  const editandoRef = useRef(null);
-
-  const carregar = async (page = 1) => {
-    setLoading(true);
-    try {
-      let url = `/api/colaboradores?page=${page}&limit=15`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (filtroEstado) url += `&estado=${filtroEstado}`;
-      if (filtroTipo) url += `&tipo_colaborador=${filtroTipo}`;
-      if (filtroDepartamento) url += `&departamento_id=${filtroDepartamento}`;
-      if (filtroUnidade) url += `&unidade_id=${filtroUnidade}`;
-      const data = await api.get(url);
-      setColaboradores(data.dados);
-      setPaginacao(data.paginacao);
-    } catch (e) {
-      toast.addToast("error", e.message);
-    } finally {
-      setLoading(false);
-    }
   };
 
   // Recarrega sempre que a pesquisa ou os filtros mudam (debounce na pesquisa)

@@ -82,7 +82,9 @@ export default function GestaoDocumentalPage() {
   }, [toast]);
 
   useEffect(function () {
-    carregar(1, filtroDebounced, filtroAlerta);
+    // O carregamento fica num timer para nao mudar estado durante a renderizacao.
+    var t = setTimeout(function () { carregar(1, filtroDebounced, filtroAlerta); }, 0);
+    return function () { clearTimeout(t); };
   }, [filtroDebounced, filtroAlerta, carregar]);
 
   var totais = dados.totais || {};
