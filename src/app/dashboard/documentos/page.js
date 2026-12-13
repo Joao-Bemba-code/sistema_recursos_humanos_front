@@ -7,6 +7,8 @@ import PageHeader from "@/components/ui/PageHeader";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
+import ModelosDocumentais from "@/components/documentos/ModelosDocumentais";
+import EmitidosDocumentais from "@/components/documentos/EmitidosDocumentais";
 
 var PASTAS = [
   { nome: "Identificação e Admissão", icon: "badge", desc: "BI, NIF, INSS, habilitações, registo criminal, CV" },
@@ -119,7 +121,7 @@ export default function GestaoDocumentalPage() {
     <div className="space-y-6">
       <PageHeader
         titulo="Gestão Documental"
-        subtitulo="Controlo central dos documentos dos colaboradores: organização por pastas, validade e pendências."
+        subtitulo="Controlo central dos documentos dos colaboradores: pastas, validade, banco de modelos reutilizáveis e documentos emitidos."
         breadcrumb={[{ label: "Dashboard", href: "/dashboard" }, { label: "Gestão Documental" }]}
         acoes={
           <div className="flex items-center gap-2">
@@ -155,6 +157,8 @@ export default function GestaoDocumentalPage() {
                   { k: "colaboradores", label: "Por colaborador", icon: "groups", count: totalColaboradoresLista },
                   { k: "alertas", label: "Alertas de validade", icon: "notification_important", count: alertasTodos.length },
                   { k: "estrutura", label: "Pastas padrão", icon: "folder_open", count: PASTAS.length },
+                  { k: "modelos", label: "Banco de modelos", icon: "description" },
+                  { k: "emitidos", label: "Emitidos", icon: "task_alt" },
                 ].map(function (v) {
                   var ativo = vista === v.k;
                   return (
@@ -162,7 +166,9 @@ export default function GestaoDocumentalPage() {
                       className={"inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-[12px] font-semibold transition-colors " + (ativo ? "bg-surface text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface")}>
                       <span className="material-symbols-outlined text-[16px]">{v.icon}</span>
                       {v.label}
-                      <span className={"ml-0.5 text-[10px] px-1.5 py-0.5 rounded-full " + (ativo ? "bg-primary/10 text-primary" : "bg-surface text-on-surface-variant/60")}>{v.count}</span>
+                      {v.count !== undefined && v.count !== null && (
+                        <span className={"ml-0.5 text-[10px] px-1.5 py-0.5 rounded-full " + (ativo ? "bg-primary/10 text-primary" : "bg-surface text-on-surface-variant/60")}>{v.count}</span>
+                      )}
                     </button>
                   );
                 })}
@@ -170,7 +176,7 @@ export default function GestaoDocumentalPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              {[
+              {(vista === "colaboradores" || vista === "alertas") && [
                 { k: "todos", label: "Todos" },
                 { k: "expirado", label: "Expirados" },
                 { k: "a_expirar", label: "A expirar" },
@@ -282,6 +288,10 @@ export default function GestaoDocumentalPage() {
           </div>
         </div>
       )}
+
+      {vista === "modelos" && <ModelosDocumentais toast={toast} />}
+
+      {vista === "emitidos" && <EmitidosDocumentais toast={toast} />}
 
       {vista === "colaboradores" && (
         <div className="bg-surface rounded-xl border border-outline-variant/20 overflow-hidden">

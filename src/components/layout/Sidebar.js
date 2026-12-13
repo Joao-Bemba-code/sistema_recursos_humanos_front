@@ -94,7 +94,9 @@ export default function Sidebar({ collapsed, onToggle }) {
 
       <nav className="no-scrollbar mt-2 px-2 space-y-3 overflow-y-auto h-[calc(100%-4rem)] pb-3" aria-label="Navegação principal">
         {gruposVisiveis.map((group, gIdx) => {
-          const aberto = grupoAberto === group.titulo;
+          // Todos os grupos ficam abertos: assim os submenus (Formacao e
+          // Desenvolvimento, etc.) aparecem sempre, sem duplo clique.
+          const aberto = true;
           return (
           <div key={gIdx}>
             {!collapsed && (

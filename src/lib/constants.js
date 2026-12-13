@@ -57,8 +57,20 @@ export const NAV_ITEMS = [
     titulo: "Desenvolvimento",
     items: [
       { label: "Avaliação", href: "/dashboard/avaliacao", icon: "star", modulo: "avaliacao" },
-      { label: "Formação", href: "/dashboard/formacao", icon: "school", modulo: "formacao" },
       { label: "Tarefas", href: "/dashboard/tarefas", icon: "task_alt", modulo: "tarefas" },
+    ],
+  },
+  {
+    // Ordem sequencial: programa -> plano -> curso -> inscricao -> avaliacao
+    // -> ocorrencia. Os tres ultimos usam as abas da pagina de formacao.
+    titulo: "Formação e Desenvolvimento",
+    items: [
+      { label: "Programa de Formação", href: "/dashboard/formacao/programas", icon: "school", modulo: "formacao" },
+      { label: "Plano de Execução", href: "/dashboard/formacao/planos", icon: "assignment", modulo: "formacao" },
+      { label: "Curso", href: "/dashboard/formacao", icon: "description", modulo: "formacao" },
+      { label: "Inscrição", href: "/dashboard/formacao?aba=inscricoes", icon: "group", modulo: "formacao" },
+      { label: "Avaliação", href: "/dashboard/formacao?aba=avaliacoes", icon: "star", modulo: "formacao" },
+      { label: "Ocorrência", href: "/dashboard/formacao/ocorrencias", icon: "warning", modulo: "formacao" },
     ],
   },
   {

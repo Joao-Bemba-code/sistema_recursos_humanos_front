@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useEffectEvent } from "react";
+import Link from "next/link";
 import api from "@/lib/api";
 import helpers from "@/lib/helpers";
 import { getT } from "@/lib/translations";
@@ -71,6 +72,15 @@ export default function FormacaoPage() {
   var t = getT();
 
   var [aba, setAba] = useState("cursos");
+
+  // O menu lateral abre directamente a aba pedida em ?aba=inscricoes|avaliacoes.
+  useEffect(function () {
+    var timer = setTimeout(function () {
+      var pedida = new URLSearchParams(window.location.search).get("aba");
+      if (pedida === "cursos" || pedida === "inscricoes" || pedida === "avaliacoes") setAba(pedida);
+    }, 0);
+    return function () { clearTimeout(timer); };
+  }, []);
 
   var [cursos, setCursos] = useState([]);
   var [loadingCursos, setLoadingCursos] = useState(true);
@@ -577,9 +587,9 @@ export default function FormacaoPage() {
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <nav className="flex items-center gap-2 text-[12px] text-on-surface-variant/60 font-medium uppercase tracking-wide">
-            <span>Desenvolvimento</span>
+            <span>Formação e Desenvolvimento</span>
             <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="text-primary/70">Formação</span>
+            <span className="text-primary/70">Cursos</span>
           </nav>
           <h1 className="text-xl sm:text-2xl font-bold text-on-surface tracking-tight">Formação e Desenvolvimento</h1>
         </div>
@@ -593,7 +603,15 @@ export default function FormacaoPage() {
         </div>
       </section>
 
-      <div className="flex gap-1 border-b border-outline-variant/20">
+      <div className="flex gap-1 border-b border-outline-variant/20 overflow-x-auto">
+        <Link href="/dashboard/formacao/programas" className="flex items-center gap-1.5 px-4 py-3 text-[13px] font-semibold transition-colors border-b-2 text-on-surface-variant hover:text-on-surface border-transparent whitespace-nowrap">
+          <span className="material-symbols-outlined text-[18px]">school</span>
+          Programa
+        </Link>
+        <Link href="/dashboard/formacao/planos" className="flex items-center gap-1.5 px-4 py-3 text-[13px] font-semibold transition-colors border-b-2 text-on-surface-variant hover:text-on-surface border-transparent whitespace-nowrap">
+          <span className="material-symbols-outlined text-[18px]">assignment</span>
+          Plano
+        </Link>
         <button onClick={function () { setAba("cursos"); }} className={"flex items-center gap-1.5 px-4 py-3 text-[13px] font-semibold transition-colors border-b-2 " + (aba === "cursos" ? "text-primary border-primary bg-primary/5" : "text-on-surface-variant hover:text-on-surface border-transparent")}>
           <span className="material-symbols-outlined text-[18px]">school</span>
           Cursos
@@ -606,6 +624,10 @@ export default function FormacaoPage() {
           <span className="material-symbols-outlined text-[18px]">grade</span>
           Avaliações
         </button>
+        <Link href="/dashboard/formacao/ocorrencias" className="flex items-center gap-1.5 px-4 py-3 text-[13px] font-semibold transition-colors border-b-2 text-on-surface-variant hover:text-on-surface border-transparent whitespace-nowrap">
+          <span className="material-symbols-outlined text-[18px]">warning</span>
+          Ocorrências
+        </Link>
       </div>
 
       {msg && (

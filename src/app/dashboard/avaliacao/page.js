@@ -91,6 +91,15 @@ export default function AvaliacaoPage() {
   var [showAvalView, setShowAvalView] = useState(false);
   var [avalView, setAvalView] = useState(null);
 
+  // Acoes enviadas ao colaborador (convite para reuniao, feedback, ...).
+  var [showAcaoModal, setShowAcaoModal] = useState(false);
+  var [acaoAvaliacao, setAcaoAvaliacao] = useState(null);
+  var [acoes, setAcoes] = useState([]);
+  var [acoesLoading, setAcoesLoading] = useState(false);
+  var [acaoForm, setAcaoForm] = useState({ tipo: "reuniao", assunto: "", mensagem: "", data_reuniao: "", local_reuniao: "" });
+  var [savingAcao, setSavingAcao] = useState(false);
+  var [msgAcao, setMsgAcao] = useState(null);
+
   var [colaboradores, setColaboradores] = useState([]);
   var [ciclosParaSelect, setCiclosParaSelect] = useState([]);
   var [autoCalc, setAutoCalc] = useState(null);
@@ -340,6 +349,63 @@ export default function AvaliacaoPage() {
     } catch (e) {
       setMsgAval({ tipo: "erro", texto: e.message });
     }
+  };
+
+  var tipoAcaoOptions = [
+    { valor: "reuniao", label: "Convite para reuniao" },
+    { valor: "feedback", label: "Pedido de feedback / auto-avaliacao" },
+    { valor: "plano_melhoria", label: "Plano de melhoria" },
+    { valor: "reconhecimento", label: "Reconhecimento" },
+    { valor: "outro", label: "Outro assunto" },
+  ];
+
+  var carregarAcoes = async function (avaliacaoId) {
+    if (!avaliacaoId) { setAcoes([]); return; }
+    setAcoesLoading(true);
+    try {
+      var data = await api.get("/api/avaliacao/avaliacoes/" + avaliacaoId + "/acoes");
+      setAcoes(data.dados || []);
+    } catch (e) {
+      setAcoes([]);
+    } finally {
+      setAcoesLoading(false);
+    }
+  };
+
+  var abrirAcao = function (a) {
+    setAcaoAvaliacao(a);
+    setAcaoForm({ tipo: "reuniao", assunto: "", mensagem: "", data_reuniao: "", local_reuniao: "" });
+    setMsgAcao(null);
+    setShowAvalView(false);
+    setShowAcaoModal(true);
+    carregarAcoes(a.id);
+  };
+
+  var guardarAcao = async function (e) {
+    e.preventDefault();
+    if (!acaoAvaliacao) return;
+    setSavingAcao(true);
+    setMsgAcao(null);
+    try {
+      var data = await api.post("/api/avaliacao/avaliacoes/" + acaoAvaliacao.id + "/acoes", {
+        tipo: acaoForm.tipo,
+        assunto: acaoForm.assunto,
+        mensagem: acaoForm.mensagem,
+        data_reuniao: acaoForm.tipo === "reuniao" ? acaoForm.data_reuniao : null,
+        local_reuniao: acaoForm.tipo === "reuniao" ? acaoForm.local_reuniao : null,
+      });
+      setMsgAcao({ tipo: "sucesso", texto: data.mensagem || "Aviso enviado ao colaborador" });
+      setAcaoForm({ tipo: acaoForm.tipo, assunto: "", mensagem: "", data_reuniao: "", local_reuniao: "" });
+      carregarAcoes(acaoAvaliacao.id);
+    } catch (e) {
+      setMsgAcao({ tipo: "erro", texto: e.message });
+    } finally {
+      setSavingAcao(false);
+    }
+  };
+
+  var handleAcaoInput = function (e) {
+    setAcaoForm(function (prev) { return Object.assign({}, prev, { [e.target.name]: e.target.value }); });
   };
 
   var handleAvalInput = function (e) {
@@ -918,6 +984,103 @@ export default function AvaliacaoPage() {
         </div>
       )}
 
+      {showAcaoModal && acaoAvaliacao && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-scrim/40" onClick={function () { setShowAcaoModal(false); }} />
+          <div className="relative bg-surface rounded-xl shadow-2xl w-full max-w-lg md:max-w-2xl max-h-[90vh] overflow-y-auto border border-outline-variant/30">
+            <div className="sticky top-0 bg-surface/80 backdrop-blur-md px-6 py-4 border-b border-outline-variant/20 rounded-t-xl flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-on-surface tracking-tight">Ação para o colaborador</h3>
+                <p className="text-[12px] text-on-surface-variant/70">{acaoAvaliacao.colaborador ? acaoAvaliacao.colaborador.nome_completo : ""}</p>
+              </div>
+              <button onClick={function () { setShowAcaoModal(false); }} className="p-1.5 rounded-lg text-on-surface-variant hover:bg-black/5 transition-colors">
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <form onSubmit={guardarAcao} className="p-6 space-y-4">
+              {msgAcao && (
+                <div className={"p-3 rounded-lg text-[13px] font-medium flex items-center gap-2 " + (msgAcao.tipo === "sucesso" ? "badge-success border border-success/10" : "badge-danger border border-error/10")}>
+                  <span className="material-symbols-outlined text-[18px]">{msgAcao.tipo === "sucesso" ? "check_circle" : "error"}</span>
+                  {msgAcao.texto}
+                </div>
+              )}
+
+              <div>
+                <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Tipo de ação</label>
+                <select name="tipo" value={acaoForm.tipo} onChange={handleAcaoInput} className={inputClass}>
+                  {tipoAcaoOptions.map(function (op) { return <option key={op.valor} value={op.valor}>{op.label}</option>; })}
+                </select>
+              </div>
+
+              {acaoForm.tipo === "reuniao" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Data e hora *</label>
+                    <input name="data_reuniao" type="datetime-local" value={acaoForm.data_reuniao} onChange={handleAcaoInput} required className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Local</label>
+                    <input name="local_reuniao" value={acaoForm.local_reuniao} onChange={handleAcaoInput} className={inputClass} placeholder="Sala de reunioes, videochamada..." />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Assunto</label>
+                <input name="assunto" value={acaoForm.assunto} onChange={handleAcaoInput} className={inputClass} placeholder="Ex: Reuniao de feedback do ciclo" />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Mensagem *</label>
+                <textarea name="mensagem" value={acaoForm.mensagem} onChange={handleAcaoInput} rows={4} required className={inputClass} placeholder="Escreva o aviso que o colaborador vai receber..." />
+              </div>
+
+              <p className="text-[12px] text-on-surface-variant/60 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[16px]">notifications_active</span>
+                O colaborador recebe esta ação no sino de notificações. Se o dispositivo estiver subscrito, recebe também push.
+              </p>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/20">
+                <button type="button" onClick={function () { setShowAcaoModal(false); }} className="px-4 py-2.5 rounded-lg text-[13px] font-semibold text-on-surface-variant hover:bg-black/5 transition-colors">Fechar</button>
+                <button type="submit" disabled={savingAcao} className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-[13px] font-semibold rounded-lg shadow-lg shadow-primary/20 hover:bg-primary/90 disabled:opacity-50 transition-all active:scale-95">
+                  <span className="material-symbols-outlined text-[18px]">{savingAcao ? "hourglass_empty" : "send"}</span>
+                  {savingAcao ? "A enviar..." : "Enviar ao colaborador"}
+                </button>
+              </div>
+
+              <div className="pt-2 border-t border-outline-variant/20">
+                <h4 className="text-[11px] font-bold text-on-surface-variant/70 uppercase tracking-wider mb-2">Ações já enviadas</h4>
+                {acoesLoading ? (
+                  <div className="animate-pulse h-10 bg-surface-container rounded-lg" />
+                ) : acoes.length === 0 ? (
+                  <p className="text-[12px] text-on-surface-variant/60">Nenhuma ação enviada para esta avaliação.</p>
+                ) : (
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    {acoes.map(function (ac) {
+                      return (
+                        <div key={ac.id} className="bg-background/50 rounded-lg p-3 border border-outline-variant/20">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-bold text-on-surface">{ac.tipo_label}{ac.assunto ? " · " + ac.assunto : ""}</span>
+                            <span className="text-[11px] text-on-surface-variant/60">{ac.criado_em ? helpers.formatDate(ac.criado_em) : ""}</span>
+                          </div>
+                          {ac.data_reuniao && (
+                            <p className="text-[11px] font-semibold text-primary mt-0.5">Reunião: {new Date(ac.data_reuniao).toLocaleString("pt-PT")}{ac.local_reuniao ? " · " + ac.local_reuniao : ""}</p>
+                          )}
+                          <p className="text-[12px] text-on-surface-variant mt-1 whitespace-pre-wrap">{ac.mensagem}</p>
+                          <p className={"text-[11px] mt-1 " + (ac.notificado ? "text-success" : "text-on-surface-variant/60")}>
+                            {ac.notificado ? "Colaborador avisado" : "Colaborador sem conta de acesso"}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {showAvalView && avalView && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-scrim/40" onClick={function () { setShowAvalView(false); }} />
@@ -1029,6 +1192,10 @@ export default function AvaliacaoPage() {
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/20">
+                <button onClick={function () { abrirAcao(avalView); }} className="flex items-center gap-2 px-5 py-2.5 rounded-lg border border-success/30 text-success text-[13px] font-semibold hover:bg-success/5 transition-all">
+                  <span className="material-symbols-outlined text-[18px]">campaign</span>
+                  Ação ao colaborador
+                </button>
                 <button onClick={function () { setShowAvalView(false); abrirEditarAvaliacao(avalView); }} className="flex items-center gap-2 px-5 py-2.5 rounded-lg border border-primary/30 text-primary text-[13px] font-semibold hover:bg-primary/5 transition-all">
                   <span className="material-symbols-outlined text-[18px]">edit</span>
                   Editar
