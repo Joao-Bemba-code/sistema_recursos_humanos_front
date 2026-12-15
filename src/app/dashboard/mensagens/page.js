@@ -277,6 +277,7 @@ export default function MensagensPage() {
   const [anexoPreview, setAnexoPreview] = useState(null);
   const [baixandoAnexo, setBaixandoAnexo] = useState("");
   const ficheiroRef = useRef(null);
+  const textoRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [loadingMensagens, setLoadingMensagens] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -432,6 +433,7 @@ export default function MensagensPage() {
         data = await api.post("/api/chat/mensagens", corpo);
       }
       if (t) setTexto("");
+      if (textoRef.current) { textoRef.current.style.height = "auto"; }
       removerAnexo();
       // Adiciona a mensagem enviada se a conversa activa nao mudou.
       if (ativaRef.current && ativaRef.current.id === conversa.id && data && data.dados) {
@@ -1815,16 +1817,25 @@ export default function MensagensPage() {
                     >
                       <span className="material-symbols-outlined text-[20px]">attach_file</span>
                     </button>
-                    <input
-                      type="text"
+                    <textarea
+                      ref={textoRef}
                       value={texto}
+                      rows={1}
                       onChange={function (e) {
                         setTexto(e.target.value);
                         if (e.target.value.trim()) sinalizarEscrita();
+                        e.target.style.height = "auto";
+                        e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px";
                       }}
-                      placeholder={anexo ? "Mensagem (opcional)..." : "Escreva a mensagem..."}
+                      onKeyDown={function (e) {
+                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                          e.preventDefault();
+                          enviar(e);
+                        }
+                      }}
+                      placeholder={anexo ? "Mensagem (opcional)..." : "Escreva a mensagem... (Ctrl+Enter para enviar)"}
                       maxLength={2000}
-                      className="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-surface-container-low border border-outline-variant/40 text-[13px] text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                      className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 text-[13px] text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all resize-none leading-5 max-h-[140px]"
                     />
                     <button
                       type="button"
@@ -2054,6 +2065,13 @@ export default function MensagensPage() {
                 />
               </div>
             </div>
+            {msg && (
+              <div className={`mx-5 mt-3 p-2.5 rounded-lg text-[12px] font-medium flex items-center gap-2 ${msg.tipo === "sucesso" ? "badge-success border border-success/10" : "badge-danger border border-error/10"}`}>
+                <span className="material-symbols-outlined text-[16px]">{msg.tipo === "sucesso" ? "check_circle" : "error"}</span>
+                <span className="flex-1">{msg.texto}</span>
+                <button type="button" onClick={function () { setMsg(null); }} className="hover:opacity-60"><span className="material-symbols-outlined text-[14px]">close</span></button>
+              </div>
+            )}
             <div className="flex-1 overflow-y-auto py-2">
               {carregandoPessoas ? (
                 <div className="flex items-center justify-center py-10">
@@ -2177,6 +2195,13 @@ export default function MensagensPage() {
                 />
               </div>
             </div>
+            {msg && (
+              <div className={`mx-5 mt-3 p-2.5 rounded-lg text-[12px] font-medium flex items-center gap-2 ${msg.tipo === "sucesso" ? "badge-success border border-success/10" : "badge-danger border border-error/10"}`}>
+                <span className="material-symbols-outlined text-[16px]">{msg.tipo === "sucesso" ? "check_circle" : "error"}</span>
+                <span className="flex-1">{msg.texto}</span>
+                <button type="button" onClick={function () { setMsg(null); }} className="hover:opacity-60"><span className="material-symbols-outlined text-[14px]">close</span></button>
+              </div>
+            )}
             <div className="flex-1 overflow-y-auto py-2">
               {carregandoPessoas ? (
                 <div className="flex items-center justify-center py-10">
