@@ -347,6 +347,8 @@ export default function PortalPage() {
   var [justificacaoForm, setJustificacaoForm] = useState({ falta: null, tipo: "Atestado_Medico", ficheiro: null });
   var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", ficheiro: null });
   var [baixandoCartaPortal, setBaixandoCartaPortal] = useState(false);
+  var [detalhePedido, setDetalhePedido] = useState(null);
+  var [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
   var [elegibilidadeCredito, setElegibilidadeCredito] = useState(null);
   var [passwordForm, setPasswordForm] = useState({ atual: "", nova: "", confirmar: "" });
   var [passwordMsg, setPasswordMsg] = useState("");
@@ -708,6 +710,17 @@ export default function PortalPage() {
   var ferias = portalData ? portalData.ferias : { disponiveis: 0, gozados: 0, planeados: 0 };
   var avaliacoes = portalData ? portalData.avaliacoes : { pontuacao: 0, ciclos: [], tarefas: [] };
   var tarefasAvaliadas = (avaliacoes && avaliacoes.tarefas) || [];
+  var verDetalhePedido = function (pedido) {
+    setDetalhePedido(pedido);
+    setCarregandoDetalhe(true);
+    api.get("/api/pedidos/" + pedido.id).then(function (data) {
+      setDetalhePedido(data && data.dados ? data.dados : pedido);
+      setCarregandoDetalhe(false);
+    }).catch(function () {
+      setCarregandoDetalhe(false);
+    });
+  };
+
   var pedidosRecentes = portalData ? (portalData.pedidos_recentes || []) : [];
   var descontoEstimado = portalData ? (portalData.desconto_estimado || { valor: 0, faltas_mes: 0, atrasos_mes: 0, horas_descontar: 0 }) : { valor: 0, faltas_mes: 0, atrasos_mes: 0, horas_descontar: 0 };
 
@@ -1417,7 +1430,7 @@ export default function PortalPage() {
                     <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Título</th>
                     <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Estado</th>
                     <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Data</th>
-                    <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Carta</th>
+                    <th scope="col" className="px-4 py-2 text-[11px] font-medium text-on-surface-variant">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
@@ -1425,18 +1438,22 @@ export default function PortalPage() {
                     return (
                       <tr key={i} className="hover:bg-surface-container/50 transition-colors">
                         <td className="px-4 py-2.5 text-[12px] text-on-surface-variant">{TIPO_LABELS[p.tipo] || p.tipo}</td>
-                        <td className="px-4 py-2.5 text-[13px] text-on-surface font-medium">{p.titulo || "—"}</td>
+                        <td className="px-4 py-2.5">
+                          <p className="text-[13px] text-on-surface font-medium">{p.titulo || "—"}</p>
+                          {p.comentario ? <p className="text-[11px] text-on-surface-variant mt-0.5">Parecer: {p.comentario}</p> : null}
+                        </td>
                         <td className="px-4 py-2.5"><span className={"text-[11px] font-semibold px-2 py-0.5 rounded " + estadoClasses(p.estado)}>{estadoPedidoLabel(p.estado)}</span></td>
                         <td className="px-4 py-2.5 text-[12px] text-outline"><time dateTime={String(p.createdAt || p.data_criacao || "").slice(0, 10)}>{formatDate(p.createdAt || p.data_criacao)}</time></td>
                         <td className="px-4 py-2.5 text-right">
-                          {p.tipo === "carta" && p.estado === "aprovado" ? (
-                            <button type="button" onClick={function () { baixarCartaPortal(p); }} disabled={baixandoCartaPortal} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 disabled:opacity-50 transition-colors">
-                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
-                              PDF
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-outline">—</span>
-                          )}
+                          <div className="inline-flex items-center gap-2">
+                            {p.tipo === "carta" && p.estado === "aprovado" ? (
+                              <button type="button" onClick={function () { baixarCartaPortal(p); }} disabled={baixandoCartaPortal} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 disabled:opacity-50 transition-colors">
+                                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+                                PDF
+                              </button>
+                            ) : null}
+                            <button type="button" onClick={function () { verDetalhePedido(p); }} className="rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors">Ver detalhes</button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1448,9 +1465,12 @@ export default function PortalPage() {
               {pedidosRecentes.map(function (p, i) {
                 return (
                   <div key={i} className="border border-outline-variant rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[12px] font-medium text-on-surface">{p.titulo || "—"}</span>
-                      <span className={"text-[11px] font-semibold px-2 py-0.5 rounded " + estadoClasses(p.estado)}>{estadoPedidoLabel(p.estado)}</span>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div>
+                        <span className="text-[12px] font-medium text-on-surface">{p.titulo || "—"}</span>
+                        {p.comentario ? <p className="text-[11px] text-on-surface-variant mt-0.5">Parecer: {p.comentario}</p> : null}
+                      </div>
+                      <span className={"text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 " + estadoClasses(p.estado)}>{estadoPedidoLabel(p.estado)}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] text-on-surface-variant">{TIPO_LABELS[p.tipo] || p.tipo}</span>
@@ -1462,6 +1482,7 @@ export default function PortalPage() {
                         Descarregar carta (PDF)
                       </button>
                     )}
+                    <button type="button" onClick={function () { verDetalhePedido(p); }} className="mt-2 ml-2 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors">Ver detalhes</button>
                   </div>
                 );
               })}
@@ -1469,6 +1490,50 @@ export default function PortalPage() {
           </div>
         )}
       </section>
+
+      {detalhePedido && (
+        <div className="fixed inset-0 z-[205] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="fixed inset-0 bg-black/30" onClick={function () { setDetalhePedido(null); }} />
+          <div className="relative bg-surface-card shadow-xl w-full max-w-lg p-5 rounded-t-2xl sm:rounded-xl max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="detalhe-pedido-titulo">
+            <div className="flex items-center justify-between mb-4">
+              <h3 id="detalhe-pedido-titulo" className="text-[15px] font-semibold text-on-surface">Detalhes do pedido</h3>
+              <button type="button" onClick={function () { setDetalhePedido(null); }} className="text-[13px] text-outline hover:text-on-surface-variant">Fechar</button>
+            </div>
+            {carregandoDetalhe ? (
+              <div className="flex items-center gap-2 py-4 text-[12px] text-outline">
+                <span className="material-symbols-outlined animate-spin text-[16px]" aria-hidden="true">progress_activity</span>
+                A carregar detalhes...
+              </div>
+            ) : (
+              <div className="space-y-3 text-[13px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-outline uppercase tracking-wide">{TIPO_LABELS[detalhePedido.tipo] || detalhePedido.tipo}</span>
+                  <span className={"text-[11px] font-semibold px-2 py-0.5 rounded " + estadoClasses(detalhePedido.estado)}>{estadoPedidoLabel(detalhePedido.estado)}</span>
+                </div>
+                <div>
+                  <p className="text-[15px] font-semibold text-on-surface">{detalhePedido.titulo || "—"}</p>
+                  <p className="text-[11px] text-outline mt-0.5"><time dateTime={String(detalhePedido.createdAt || "").slice(0, 10)}>{formatDate(detalhePedido.createdAt)}</time></p>
+                </div>
+                {detalhePedido.descricao && (
+                  <div className="bg-surface-container rounded-lg p-3 text-[12px] text-on-surface-variant whitespace-pre-wrap">{detalhePedido.descricao}</div>
+                )}
+                {detalhePedido.comentario && (
+                  <div className={"rounded-lg px-3 py-2 border " + (detalhePedido.estado === "rejeitado" ? "bg-red-50 border-red-200 text-red-700" : "bg-blue-50 border-blue-200 text-blue-700")}>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide mb-0.5">{detalhePedido.estado === "rejeitado" ? "Motivo da rejeição / Parecer" : "Parecer"}</p>
+                    <p className="text-[13px] whitespace-pre-wrap">{detalhePedido.comentario}</p>
+                  </div>
+                )}
+                {detalhePedido.responded_at && (
+                  <p className="text-[11px] text-outline">Respondido em <time dateTime={String(detalhePedido.responded_at).slice(0, 10)}>{formatDate(detalhePedido.responded_at)}</time></p>
+                )}
+                <div className="flex justify-end pt-2">
+                  <button type="button" onClick={function () { setDetalhePedido(null); }} className="rounded-lg border border-outline-variant px-3 py-1.5 text-[13px] font-medium text-on-surface-variant hover:bg-surface-container transition-colors">Fechar</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <section className="border-t border-outline-variant pt-6">
         <button

@@ -275,6 +275,11 @@ export default function PedidosPage() {
   var confirmarDecisao = function (estado) {
     if (!pedidoDetalhe) return;
     setMsg(null);
+    if (estado === "rejeitado" && !String(comentario || "").trim()) {
+      setMsg({ tipo: "erro", texto: "Indique o parecer/motivo antes de rejeitar." });
+      setTimeout(function () { setMsg(null); }, 4000);
+      return;
+    }
     var dadosDecisao = pedidoDetalhe.dados;
     if (typeof dadosDecisao === "string") {
       try { dadosDecisao = JSON.parse(dadosDecisao); } catch (e) { dadosDecisao = {}; }
@@ -911,13 +916,18 @@ export default function PedidosPage() {
                       Este pedido já está em análise. Confirma aqui a decisão final.
                     </p>
                   )}
-                  <textarea
-                    value={comentario}
-                    onChange={function (e) { setComentario(e.target.value); }}
-                    rows={2}
-                    placeholder="Comentário (opcional)"
-                    className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors resize-none mb-3"
-                  />
+                  <div className="mb-3">
+                    <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                      Parecer / observação <span className="text-outline">(obrigatório ao rejeitar)</span>
+                    </label>
+                    <textarea
+                      value={comentario}
+                      onChange={function (e) { setComentario(e.target.value); }}
+                      rows={2}
+                      placeholder="Escreva o parecer ou motivo da decisão..."
+                      className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors resize-none"
+                    />
+                  </div>
                   <div className="flex gap-2">
                     <button
                       onClick={function () { confirmarDecisao("aprovado"); }}
