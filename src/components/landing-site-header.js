@@ -1,8 +1,8 @@
 'use client'
 
-import { ArrowRight, Menu, Moon, Sun, X } from 'lucide-react'
+import { ArrowRight, Menu, X } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const links = [
   { label: 'Módulos', href: '#modulos' },
@@ -12,27 +12,54 @@ const links = [
   { label: 'Contacto', href: '#contacto' },
 ]
 
-export function SiteHeader({ tema, onAlternarTema }) {
+export function SiteHeader() {
   const [open, setOpen] = useState(false)
-  const darkMode = tema === 'dark'
+  const headerRef = useRef(null)
 
-  function toggleTheme() {
-    onAlternarTema()
-  }
+  // Fecha o menu movel com Esc ou com um clique fora do cabecalho.
+  useEffect(() => {
+    if (!open) return
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    function onPointerDown(event) {
+      if (headerRef.current && !headerRef.current.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [open])
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <div className="section-wrap header-inner">
-        <a className="brand" href="#inicio" aria-label="SGHR — início">
-          <span className="brand-mark">s</span><span>SGHR</span>
+        <a className="brand" href="#inicio" aria-label="SGHR — Sistema de Gestão de Recursos Humanos — início">
+          <span className="brand-mark">s</span>
+          <span className="brand-text"><strong>SGHR</strong><small>Sistema de Gestão de Recursos Humanos</small></span>
         </a>
-        <nav className={`primary-nav ${open ? 'nav-open' : ''}`} aria-label="Navegação principal">
-          {links.map((link) => <a href={link.href} key={link.href} onClick={() => setOpen(false)}>{link.label}</a>)}
+
+        <nav id="primary-nav" className={`primary-nav ${open ? 'nav-open' : ''}`} aria-label="Navegação principal">
+          {links.map((link) => (
+            <a href={link.href} key={link.href} onClick={() => setOpen(false)}>{link.label}</a>
+          ))}
+          <Link className="nav-login" href="/login" onClick={() => setOpen(false)}>Entrar</Link>
         </nav>
-        <Link className="header-login" href="/login">Entrar</Link>
+
         <a className="header-cta" href="#contacto">Pedir demonstração <ArrowRight size={15}/></a>
-        <button className="theme-toggle" type="button" aria-label={darkMode ? 'Mudar para modo claro' : 'Mudar para modo escuro'} aria-pressed={darkMode} onClick={toggleTheme}>{darkMode ? <Sun size={17}/> : <Moon size={17}/>}</button>
-        <button className="menu-toggle" type="button" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={21}/> : <Menu size={21}/>}</button>
+
+        <button
+          className="menu-toggle"
+          type="button"
+          aria-controls="primary-nav"
+          aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X size={21}/> : <Menu size={21}/>}
+        </button>
       </div>
     </header>
   )

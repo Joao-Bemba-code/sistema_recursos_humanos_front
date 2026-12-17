@@ -1,8 +1,11 @@
 'use client'
 
 import {
+  AlarmClock,
   ArrowDownRight,
   Bell,
+  Building2,
+  Paperclip,
   BriefcaseBusiness,
   CalendarDays,
   Check,
@@ -40,6 +43,9 @@ const iconMap = {
   LockKeyhole,
   BriefcaseBusiness,
   LayoutDashboard,
+  AlarmClock,
+  Building2,
+  Paperclip,
 }
 
 const modules = [
@@ -50,10 +56,14 @@ const modules = [
   { icon: 'ArrowDownRight', title: 'Banco de horas', category: 'Tempo', text: 'Horas extra e compensações organizadas.' },
   { icon: 'WalletCards', title: 'Folha de salário e créditos', category: 'Documentos', text: 'Créditos, descontos e fichas salariais.' },
   { icon: 'FileText', title: 'Documentos e contratos', category: 'Documentos', text: 'Documentos e declarações num só lugar.' },
-  { icon: 'GraduationCap', title: 'Formação', category: 'Desenvolvimento', text: 'Cursos e evolução acompanhados.' },
+  { icon: 'Building2', title: 'Departamentos e seções', category: 'Organização', text: 'A estrutura da empresa num só sítio.' },
+  { icon: 'BriefcaseBusiness', title: 'Contratos e vínculos', category: 'Pessoas', text: 'Contratos ativos e prazos sob controlo.' },
+  { icon: 'GraduationCap', title: 'Formação e Desenvolvimento', category: 'Desenvolvimento', text: 'Programas, cursos e avaliação acompanhados.' },
   { icon: 'Sparkles', title: 'Avaliações de desempenho', category: 'Desenvolvimento', text: 'Acompanhe o crescimento da equipa.' },
   { icon: 'ShieldCheck', title: 'Processos disciplinares', category: 'Documentos', text: 'Ocorrências e processos bem organizados.' },
   { icon: 'Check', title: 'Tarefas e atividades', category: 'Desenvolvimento', text: 'Responsáveis, prazos e progresso claros.' },
+  { icon: 'AlarmClock', title: 'Faltas e atrasos', category: 'Tempo', text: 'Ausências e justificações registadas.' },
+  { icon: 'Paperclip', title: 'Ficheiros e anexos', category: 'Documentos', text: 'Anexos guardados junto de cada registo.' },
   { icon: 'Bell', title: 'Comunicações e avisos', category: 'Pessoas', text: 'Avisos para toda a equipa ou por grupos.' },
   { icon: 'MessageSquareText', title: 'Chat interno', category: 'Pessoas', text: 'Conversas de equipa num só espaço.' },
   { icon: 'CalendarDays', title: 'Escalas e feriados', category: 'Tempo', text: 'Turnos e feriados no calendário comum.' },
@@ -62,6 +72,8 @@ const modules = [
   { icon: 'BriefcaseBusiness', title: 'Multi-organização', category: 'Organização', text: 'Várias empresas, informação separada.' },
   { icon: 'LayoutDashboard', title: 'Relatórios e exportações', category: 'Organização', text: 'Indicadores exportáveis em Excel ou PDF.' },
 ]
+
+export { modules }
 
 const categories = ['Todos', 'Pessoas', 'Tempo', 'Documentos', 'Desenvolvimento', 'Organização']
 const featuredModules = modules.slice(0, 4)
@@ -134,7 +146,7 @@ export function ModuleExplorer() {
         onClick={toggleExpanded}
         type="button"
       >
-        {expanded ? 'Ver menos módulos' : 'Explorar os 18 módulos'}
+        {expanded ? 'Ver menos módulos' : `Explorar os ${modules.length} módulos`}
         {expanded ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
       </button>
     </div>

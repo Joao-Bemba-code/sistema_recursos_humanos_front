@@ -57,6 +57,9 @@ export default function PlataformaPage() {
   const [resumo, setResumo] = useState({ organizacoes: 0, organizacoes_activas: 0, utilizadores: 0, colaboradores: 0 });
   const [organizacoes, setOrganizacoes] = useState([]);
   const [busca, setBusca] = useState("");
+  const [pedidos, setPedidos] = useState([]);
+  const [buscaPedido, setBuscaPedido] = useState("");
+  const [mudandoEstado, setMudandoEstado] = useState(null);
 
   const [modalCriar, setModalCriar] = useState(false);
   const [modalEditar, setModalEditar] = useState(null);
@@ -95,6 +98,7 @@ export default function PlataformaPage() {
     return Promise.all([
       api.get("/api/plataforma/resumo"),
       api.get("/api/plataforma/organizacoes"),
+      api.get("/api/plataforma/demonstracoes"),
     ]);
   }, []);
 
@@ -104,6 +108,7 @@ export default function PlataformaPage() {
       setErro("");
       if (respostas[0] && respostas[0].dados) setResumo(respostas[0].dados);
       if (respostas[1] && respostas[1].dados) setOrganizacoes(respostas[1].dados);
+      if (respostas[2] && respostas[2].dados) setPedidos(respostas[2].dados);
     } catch (e) {
       setErro(e.message || "Não foi possível carregar as organizações");
     } finally {
@@ -118,6 +123,7 @@ export default function PlataformaPage() {
       if (!vivo) return;
       if (respostas[0] && respostas[0].dados) setResumo(respostas[0].dados);
       if (respostas[1] && respostas[1].dados) setOrganizacoes(respostas[1].dados);
+      if (respostas[2] && respostas[2].dados) setPedidos(respostas[2].dados);
       setErro("");
       setLoading(false);
     }).catch(function (e) {
@@ -311,6 +317,28 @@ export default function PlataformaPage() {
       setUploadingLogo(false);
     }
   };
+
+  var mudarEstadoPedido = async function (pedido, estado) {
+    setMudandoEstado(pedido.id);
+    try {
+      await api.patch("/api/plataforma/demonstracoes/" + pedido.id, { estado: estado });
+      avisar("success", "Estado do pedido actualizado");
+      await carregar();
+    } catch (e) {
+      avisar("error", e.message);
+    } finally {
+      setMudandoEstado(null);
+    }
+  };
+
+  var termoPedido = buscaPedido.trim().toLowerCase();
+  var pedidosVisiveis = termoPedido
+    ? pedidos.filter(function (p) {
+        return [p.nome, p.empresa, p.email, p.telefone, p.mensagem].some(function (v) {
+          return v && String(v).toLowerCase().indexOf(termoPedido) !== -1;
+        });
+      })
+    : pedidos;
 
   var termo = busca.trim().toLowerCase();
   var visiveis = termo
@@ -509,6 +537,71 @@ export default function PlataformaPage() {
           </div>
         </div>
       )}
+
+      {/* ==================== PEDIDOS DE DEMONSTRAÇÃO ==================== */}
+      <div className="space-y-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[14px] font-bold text-on-surface">Pedidos de demonstração</h3>
+            <p className="text-[11px] text-on-surface-variant/60">Pedidos enviados pelo formulário do site. Só o super administrador vê esta lista.</p>
+          </div>
+          <div className="relative w-full sm:max-w-xs">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] text-outline">search</span>
+            <input
+              type="text"
+              value={buscaPedido}
+              onChange={function (e) { setBuscaPedido(e.target.value); }}
+              placeholder="Pesquisar nome, empresa, email..."
+              className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface-container/60 border border-outline-variant/40 text-[13px] text-on-surface outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-all"
+            />
+          </div>
+        </div>
+
+        {pedidosVisiveis.length === 0 ? (
+          <div className="bg-surface-card border border-outline-variant/30 rounded-xl py-10 px-6 text-center">
+            <span className="material-symbols-outlined text-[36px] text-on-surface-variant/25 block mb-2">inbox</span>
+            <p className="text-[13px] font-semibold text-on-surface">
+              {pedidos.length === 0 ? "Ainda não há pedidos de demonstração" : "Nenhum pedido encontrado"}
+            </p>
+            <p className="text-[12px] text-on-surface-variant/70 mt-1">
+              {pedidos.length === 0 ? "Os pedidos do formulário do site aparecem aqui." : "Altere a pesquisa."}
+            </p>
+          </div>
+        ) : (
+          <div className="bg-surface-card border border-outline-variant/30 rounded-xl divide-y divide-outline-variant/20">
+            {pedidosVisiveis.map(function (p) {
+              return (
+                <div key={p.id} className="p-4 sm:p-5 space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold text-on-surface truncate">{p.nome} <span className="font-normal text-on-surface-variant">· {p.empresa}</span></p>
+                      <p className="text-[11px] text-on-surface-variant/70 truncate">
+                        <a href={"mailto:" + p.email} className="underline">{p.email}</a>
+                        {p.telefone ? (" · " + p.telefone) : ""}
+                        {" · " + new Date(p.createdAt).toLocaleString("pt-AO")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <Badge variant={p.estado === "Novo" ? "warning" : p.estado === "Contactado" ? "info" : "success"}>{p.estado}</Badge>
+                      <select
+                        value={p.estado}
+                        disabled={mudandoEstado === p.id}
+                        onChange={function (e) { mudarEstadoPedido(p, e.target.value); }}
+                        className="h-9 px-2 rounded-lg bg-surface-container/60 border border-outline-variant/40 text-[12px] text-on-surface outline-none focus:border-primary/50"
+                      >
+                        <option value="Novo">Novo</option>
+                        <option value="Contactado">Contactado</option>
+                        <option value="Fechado">Fechado</option>
+                      </select>
+                    </div>
+                  </div>
+                  <p className="text-[12px] text-on-surface-variant whitespace-pre-line leading-relaxed">{p.mensagem}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* ==================== CRIAR ==================== */}
       <Modal

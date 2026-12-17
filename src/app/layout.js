@@ -9,9 +9,25 @@ const inter = Inter({
 });
 
 export const metadata = {
+  metadataBase: new URL("https://www.kamgest-srh.com"),
   title: "SGHR - Sistema de Gestão de Recursos Humanos",
-  description: "Sistema de Gestao de Recursos Humanos",
+  description: "Pedidos, férias, assiduidade, formação e documentos num só sistema. O SGHR organiza a gestão de pessoas da sua organização.",
   manifest: "/manifest.json",
+  openGraph: {
+    type: "website",
+    locale: "pt_AO",
+    url: "/",
+    siteName: "SGHR",
+    title: "SGHR - Sistema de Gestão de Recursos Humanos",
+    description: "Pedidos, férias, assiduidade, formação e documentos num só sistema.",
+    images: [{ url: "/images/sghr-dashboard-real.png", width: 1200, height: 675, alt: "Painel do SGHR" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SGHR - Sistema de Gestão de Recursos Humanos",
+    description: "Pedidos, férias, assiduidade, formação e documentos num só sistema.",
+    images: ["/images/sghr-dashboard-real.png"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
