@@ -345,7 +345,7 @@ export default function PortalPage() {
   var [showSolicitacaoModal, setShowSolicitacaoModal] = useState(false);
   var [showPasswordModal, setShowPasswordModal] = useState(false);
   var [justificacaoForm, setJustificacaoForm] = useState({ falta: null, tipo: "Atestado_Medico", ficheiro: null });
-  var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", periodo_dia: "dia_inteiro", ficheiro: null });
+  var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", periodo_dia: "dia_inteiro", horas_dispensa: "", hora_inicio_dispensa: "", ficheiro: null });
   var [baixandoCartaPortal, setBaixandoCartaPortal] = useState(false);
   var [detalhePedido, setDetalhePedido] = useState(null);
   var [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
@@ -654,12 +654,16 @@ export default function PortalPage() {
     }
     if (solicitacaoForm.tipo === "dispensa") {
       dados.periodo_dia = solicitacaoForm.periodo_dia || "dia_inteiro";
+      if (dados.periodo_dia === "horas") {
+        dados.horas = solicitacaoForm.horas_dispensa;
+        dados.hora_inicio = solicitacaoForm.hora_inicio_dispensa || null;
+      }
     }
     formData.append("dados", JSON.stringify(dados));
     if (solicitacaoForm.ficheiro) formData.append("ficheiro", solicitacaoForm.ficheiro);
     api.upload("/api/pedidos", formData).then(function () {
       setShowSolicitacaoModal(false);
-      setSolicitacaoForm({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", periodo_dia: "dia_inteiro", ficheiro: null });
+      setSolicitacaoForm({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", periodo_dia: "dia_inteiro", horas_dispensa: "", hora_inicio_dispensa: "", ficheiro: null });
       setElegibilidadeCredito(null);
       return api.get("/api/portal/stats");
     }).then(function (res) { if (res && res.dados) setPortalData(res.dados); })
@@ -1619,17 +1623,36 @@ export default function PortalPage() {
                     <div className="hidden sm:block" />
                   </div>
                   {solicitacaoForm.tipo === "dispensa" && (
-                    <div>
-                      <label htmlFor="dispensa-periodo" className="text-[11px] font-medium text-on-surface-variant block mb-1">Período da dispensa</label>
-                      <select id="dispensa-periodo" value={solicitacaoForm.periodo_dia || "dia_inteiro"} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { periodo_dia: e.target.value })); }} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors">
-                        <option value="dia_inteiro">Dia inteiro</option>
-                        <option value="manha">Meio dia — manhã</option>
-                        <option value="tarde">Meio dia — tarde</option>
-                      </select>
-                    </div>
+                    <>
+                      <div>
+                        <label htmlFor="dispensa-periodo" className="text-[11px] font-medium text-on-surface-variant block mb-1">Período da dispensa</label>
+                        <select id="dispensa-periodo" value={solicitacaoForm.periodo_dia || "dia_inteiro"} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { periodo_dia: e.target.value })); }} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors">
+                          <option value="dia_inteiro">Dia inteiro</option>
+                          <option value="manha">Meio dia — manhã</option>
+                          <option value="tarde">Meio dia — tarde</option>
+                          <option value="horas">Por horas</option>
+                        </select>
+                      </div>
+                      {solicitacaoForm.periodo_dia === "horas" && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label htmlFor="dispensa-horas" className="text-[11px] font-medium text-on-surface-variant block mb-1">N.º de horas</label>
+                            <input id="dispensa-horas" type="number" min="0.5" max="24" step="0.5" value={solicitacaoForm.horas_dispensa} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { horas_dispensa: e.target.value })); }} placeholder="Ex.: 2" required className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                          </div>
+                          <div>
+                            <label htmlFor="dispensa-hora-inicio" className="text-[11px] font-medium text-on-surface-variant block mb-1">Hora de início (opcional)</label>
+                            <input id="dispensa-hora-inicio" type="time" value={solicitacaoForm.hora_inicio_dispensa} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { hora_inicio_dispensa: e.target.value })); }} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                   {solicitacaoForm.data_inicio && solicitacaoForm.data_fim && (
-                    <p className="text-[12px] text-on-surface-variant">Total: <span className="font-bold text-primary">{(solicitacaoForm.tipo === "dispensa" && solicitacaoForm.periodo_dia !== "dia_inteiro" && solicitacaoForm.data_inicio === solicitacaoForm.data_fim) ? "0.5" : diasEntre(solicitacaoForm.data_inicio, solicitacaoForm.data_fim)} dia(s)</span></p>
+                    <p className="text-[12px] text-on-surface-variant">Total: <span className="font-bold text-primary">{
+                      solicitacaoForm.tipo === "dispensa" && solicitacaoForm.periodo_dia === "horas"
+                        ? (Number(solicitacaoForm.horas_dispensa) > 0 ? String(solicitacaoForm.horas_dispensa) + " hora(s)" + (solicitacaoForm.data_inicio !== solicitacaoForm.data_fim ? " por dia" : "") : "—")
+                        : ((solicitacaoForm.tipo === "dispensa" && solicitacaoForm.periodo_dia && solicitacaoForm.periodo_dia !== "dia_inteiro" && solicitacaoForm.data_inicio === solicitacaoForm.data_fim) ? "0.5" : diasEntre(solicitacaoForm.data_inicio, solicitacaoForm.data_fim)) + " dia(s)"
+                    }</span></p>
                   )}
                 </>
               ) : (

@@ -766,10 +766,16 @@ export default function PedidosPage() {
                       <p className="text-[11px] text-outline uppercase tracking-wide">Data Fim</p>
                       <p className="text-[13px] text-on-surface-variant mt-0.5">{formatDate(dadosDetalhe.data_fim || dadosDetalhe.data_inicio)}</p>
                     </div>
-                    {(dadosDetalhe.periodo_dia === "manha" || dadosDetalhe.periodo_dia === "tarde") && (
+                    {(dadosDetalhe.periodo_dia === "manha" || dadosDetalhe.periodo_dia === "tarde" || dadosDetalhe.periodo_dia === "horas") && (
                       <div>
                         <p className="text-[11px] text-outline uppercase tracking-wide">Período</p>
-                        <p className="text-[13px] text-on-surface-variant mt-0.5">{dadosDetalhe.periodo_dia === "manha" ? "Meio dia (manhã)" : "Meio dia (tarde)"}</p>
+                        <p className="text-[13px] text-on-surface-variant mt-0.5">
+                          {dadosDetalhe.periodo_dia === "manha"
+                            ? "Meio dia (manhã)"
+                            : dadosDetalhe.periodo_dia === "tarde"
+                              ? "Meio dia (tarde)"
+                              : "Por horas — " + (Number(dadosDetalhe.horas || dadosDetalhe.horas_dispensa || 0)) + " hora(s)" + (dadosDetalhe.hora_inicio ? " a partir das " + String(dadosDetalhe.hora_inicio).slice(0, 5) : "")}
+                        </p>
                       </div>
                     )}
                     {dadosDetalhe.numero_dias && (

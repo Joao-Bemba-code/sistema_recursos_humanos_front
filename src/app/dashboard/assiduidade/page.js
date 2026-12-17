@@ -22,6 +22,7 @@ var ESTADOS_ASSIDUIDADE = [
   { value: "Ferias", label: "Férias" },
   { value: "Fim_semana", label: "Fim de Semana" },
   { value: "Em_Curso", label: "Em Curso" },
+  { value: "Dispensa", label: "Dispensa" },
 ];
 
 var METODOS_REGISTO = [
@@ -40,6 +41,7 @@ var estadoBadgeClass = function (estado) {
     Ferias: "badge-info",
     Fim_semana: "badge-secondary",
     Em_Curso: "badge-info",
+    Dispensa: "badge-info",
   };
   return map[estado] || "badge-secondary";
 };
@@ -53,6 +55,7 @@ var estadoDot = function (estado) {
     Ferias: "bg-info",
     Fim_semana: "bg-outline",
     Em_Curso: "bg-info",
+    Dispensa: "bg-info",
   };
   return map[estado] || "bg-outline";
 };
