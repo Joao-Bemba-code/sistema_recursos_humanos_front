@@ -766,6 +766,12 @@ export default function PedidosPage() {
                       <p className="text-[11px] text-outline uppercase tracking-wide">Data Fim</p>
                       <p className="text-[13px] text-on-surface-variant mt-0.5">{formatDate(dadosDetalhe.data_fim || dadosDetalhe.data_inicio)}</p>
                     </div>
+                    {(dadosDetalhe.periodo_dia === "manha" || dadosDetalhe.periodo_dia === "tarde") && (
+                      <div>
+                        <p className="text-[11px] text-outline uppercase tracking-wide">Período</p>
+                        <p className="text-[13px] text-on-surface-variant mt-0.5">{dadosDetalhe.periodo_dia === "manha" ? "Meio dia (manhã)" : "Meio dia (tarde)"}</p>
+                      </div>
+                    )}
                     {dadosDetalhe.numero_dias && (
                       <div>
                         <p className="text-[11px] text-outline uppercase tracking-wide">Total Dias</p>

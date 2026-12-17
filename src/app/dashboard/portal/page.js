@@ -345,7 +345,7 @@ export default function PortalPage() {
   var [showSolicitacaoModal, setShowSolicitacaoModal] = useState(false);
   var [showPasswordModal, setShowPasswordModal] = useState(false);
   var [justificacaoForm, setJustificacaoForm] = useState({ falta: null, tipo: "Atestado_Medico", ficheiro: null });
-  var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", ficheiro: null });
+  var [solicitacaoForm, setSolicitacaoForm] = useState({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", periodo_dia: "dia_inteiro", ficheiro: null });
   var [baixandoCartaPortal, setBaixandoCartaPortal] = useState(false);
   var [detalhePedido, setDetalhePedido] = useState(null);
   var [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
@@ -652,11 +652,14 @@ export default function PortalPage() {
       dados.destinatario = solicitacaoForm.destinatario;
       dados.finalidade = solicitacaoForm.descricao;
     }
+    if (solicitacaoForm.tipo === "dispensa") {
+      dados.periodo_dia = solicitacaoForm.periodo_dia || "dia_inteiro";
+    }
     formData.append("dados", JSON.stringify(dados));
     if (solicitacaoForm.ficheiro) formData.append("ficheiro", solicitacaoForm.ficheiro);
     api.upload("/api/pedidos", formData).then(function () {
       setShowSolicitacaoModal(false);
-      setSolicitacaoForm({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", ficheiro: null });
+      setSolicitacaoForm({ tipo: "dispensa", titulo: "", descricao: "", data_inicio: "", data_fim: "", numero_dias: "", valor_credito: "", parcelas_credito: "", tipo_carta: "declaracao_trabalho", destinatario: "", periodo_dia: "dia_inteiro", ficheiro: null });
       setElegibilidadeCredito(null);
       return api.get("/api/portal/stats");
     }).then(function (res) { if (res && res.dados) setPortalData(res.dados); })
@@ -1615,8 +1618,18 @@ export default function PortalPage() {
                     </div>
                     <div className="hidden sm:block" />
                   </div>
+                  {solicitacaoForm.tipo === "dispensa" && (
+                    <div>
+                      <label htmlFor="dispensa-periodo" className="text-[11px] font-medium text-on-surface-variant block mb-1">Período da dispensa</label>
+                      <select id="dispensa-periodo" value={solicitacaoForm.periodo_dia || "dia_inteiro"} onChange={function (e) { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { periodo_dia: e.target.value })); }} className="w-full px-3 py-2 rounded-lg border border-outline-variant text-[13px] text-on-surface focus:ring-1 focus:ring-primary/30 focus:border-primary/50 transition-colors">
+                        <option value="dia_inteiro">Dia inteiro</option>
+                        <option value="manha">Meio dia — manhã</option>
+                        <option value="tarde">Meio dia — tarde</option>
+                      </select>
+                    </div>
+                  )}
                   {solicitacaoForm.data_inicio && solicitacaoForm.data_fim && (
-                    <p className="text-[12px] text-on-surface-variant">Total: <span className="font-bold text-primary">{diasEntre(solicitacaoForm.data_inicio, solicitacaoForm.data_fim)} dia(s)</span></p>
+                    <p className="text-[12px] text-on-surface-variant">Total: <span className="font-bold text-primary">{(solicitacaoForm.tipo === "dispensa" && solicitacaoForm.periodo_dia !== "dia_inteiro" && solicitacaoForm.data_inicio === solicitacaoForm.data_fim) ? "0.5" : diasEntre(solicitacaoForm.data_inicio, solicitacaoForm.data_fim)} dia(s)</span></p>
                   )}
                 </>
               ) : (
