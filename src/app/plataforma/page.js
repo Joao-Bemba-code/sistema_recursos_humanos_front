@@ -43,9 +43,15 @@ function iniciais(nome) {
 }
 
 var inputCls =
-  "w-full px-4 py-2.5 rounded-lg bg-surface-container/60 border border-outline-variant/40 text-[13px] text-on-surface outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-all";
+  "w-full px-3.5 py-2.5 rounded-lg bg-surface-container/60 border border-outline-variant/50 text-[13px] text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors";
 
-var labelCls = "block text-[12px] font-semibold text-on-surface-variant mb-1.5";
+var inputBarraCls =
+  "w-full h-10 pl-9 pr-3 rounded-lg bg-surface-container/60 border border-outline-variant/50 text-[13px] text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors";
+
+var labelCls = "block text-[12px] font-semibold text-on-surface mb-1.5";
+var legendaCls = "text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1 xl:hidden";
+var btnAcaoCls = "inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-outline-variant/60 bg-surface text-[11px] font-semibold text-on-surface-variant hover:border-primary/60 hover:text-primary transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed";
+var btnNeutroCls = "inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-outline-variant/60 text-[12px] font-semibold text-on-surface-variant hover:text-primary hover:border-primary/60 transition-colors cursor-pointer";
 
 export default function PlataformaPage() {
   const router = useRouter();
@@ -59,7 +65,16 @@ export default function PlataformaPage() {
   const [busca, setBusca] = useState("");
   const [pedidos, setPedidos] = useState([]);
   const [buscaPedido, setBuscaPedido] = useState("");
+  const [aba, setAba] = useState("organizacoes");
   const [mudandoEstado, setMudandoEstado] = useState(null);
+  const [ocupadoPedido, setOcupadoPedido] = useState("");
+  // Conversao de pedido em conta de teste + envio de credenciais por email.
+  const [modalConverter, setModalConverter] = useState(null);
+  const [planos, setPlanos] = useState([]);
+  const [planoId, setPlanoId] = useState("");
+  const [diasTeste, setDiasTeste] = useState(7);
+  const [convertendo, setConvertendo] = useState(false);
+  const [credenciaisDemo, setCredenciaisDemo] = useState(null);
 
   const [modalCriar, setModalCriar] = useState(false);
   const [modalEditar, setModalEditar] = useState(null);
@@ -94,45 +109,56 @@ export default function PlataformaPage() {
     if (toast && toast.addToast) toast.addToast(tipo, texto);
   }, [toast]);
 
-  const buscarDados = useCallback(function () {
-    return Promise.all([
-      api.get("/api/plataforma/resumo"),
-      api.get("/api/plataforma/organizacoes"),
-      api.get("/api/plataforma/demonstracoes"),
-    ]);
+  // Cada seccao carrega de forma independente. Antes, um Promise.all fazia com
+  // que uma falha em "resumo" ou "organizacoes" impedisse tambem de mostrar os
+  // pedidos de demonstracao.
+  const carregarResumo = useCallback(async function () {
+    var r = await api.get("/api/plataforma/resumo");
+    if (r && r.dados) setResumo(r.dados);
+  }, []);
+
+  const carregarOrganizacoes = useCallback(async function () {
+    var r = await api.get("/api/plataforma/organizacoes");
+    if (r && r.dados) setOrganizacoes(r.dados);
+  }, []);
+
+  const carregarDemonstracoes = useCallback(async function () {
+    var r = await api.get("/api/plataforma/demonstracoes");
+    if (r && r.dados) setPedidos(r.dados);
   }, []);
 
   const carregar = useCallback(async function () {
-    try {
-      var respostas = await buscarDados();
-      setErro("");
-      if (respostas[0] && respostas[0].dados) setResumo(respostas[0].dados);
-      if (respostas[1] && respostas[1].dados) setOrganizacoes(respostas[1].dados);
-      if (respostas[2] && respostas[2].dados) setPedidos(respostas[2].dados);
-    } catch (e) {
-      setErro(e.message || "Não foi possível carregar as organizações");
-    } finally {
-      setLoading(false);
-    }
-  }, [buscarDados]);
+    var resultados = await Promise.allSettled([
+      carregarResumo(),
+      carregarOrganizacoes(),
+      carregarDemonstracoes(),
+    ]);
+    var falhas = resultados.filter(function (r) { return r.status === "rejected"; });
+    setErro(falhas.length ? "Não foi possível actualizar todas as secções. Tente novamente." : "");
+    setLoading(false);
+  }, [carregarResumo, carregarOrganizacoes, carregarDemonstracoes]);
 
   useEffect(function () {
     if (!superAdmin) return;
     var vivo = true;
-    buscarDados().then(function (respostas) {
+    setLoading(true);
+    Promise.allSettled([
+      carregarResumo(),
+      carregarOrganizacoes(),
+      carregarDemonstracoes(),
+    ]).then(function (resultados) {
       if (!vivo) return;
-      if (respostas[0] && respostas[0].dados) setResumo(respostas[0].dados);
-      if (respostas[1] && respostas[1].dados) setOrganizacoes(respostas[1].dados);
-      if (respostas[2] && respostas[2].dados) setPedidos(respostas[2].dados);
-      setErro("");
-      setLoading(false);
-    }).catch(function (e) {
-      if (!vivo) return;
-      setErro(e.message || "Não foi possível carregar as organizações");
+      var falhas = resultados.filter(function (r) { return r.status === "rejected"; });
+      setErro(falhas.length ? "Não foi possível actualizar todas as secções. Tente novamente." : "");
       setLoading(false);
     });
     return function () { vivo = false; };
-  }, [superAdmin, buscarDados]);
+  }, [superAdmin, carregarResumo, carregarOrganizacoes, carregarDemonstracoes]);
+
+  var actualizarTudo = function () {
+    setLoading(true);
+    carregar();
+  };
 
   var abrirCriar = function () {
     setForm(FORM_VAZIO);
@@ -173,6 +199,7 @@ export default function PlataformaPage() {
   };
 
   var criarOrganizacao = async function () {
+    if (guardando) return;
     if (!form.nome.trim()) {
       avisar("error", "Indique o nome da organização");
       return;
@@ -203,7 +230,7 @@ export default function PlataformaPage() {
   };
 
   var guardarEdicao = async function () {
-    if (!modalEditar) return;
+    if (!modalEditar || guardando) return;
     if (!editForm.nome.trim()) {
       avisar("error", "O nome da organização não pode ficar vazio");
       return;
@@ -222,7 +249,7 @@ export default function PlataformaPage() {
   };
 
   var confirmarEstado = async function () {
-    if (!modalEstado) return;
+    if (!modalEstado || guardando) return;
     setGuardando(true);
     try {
       await api.post("/api/plataforma/organizacoes/" + modalEstado.id + "/estado", { activo: modalEstado.activo === false });
@@ -270,6 +297,7 @@ export default function PlataformaPage() {
   };
 
   var reporSenha = async function () {
+    if (repondo) return;
     if (!modalSenha || !utilizadorSenha) {
       avisar("error", "Escolha o utilizador a repor");
       return;
@@ -319,6 +347,7 @@ export default function PlataformaPage() {
   };
 
   var mudarEstadoPedido = async function (pedido, estado) {
+    if (mudandoEstado) return;
     setMudandoEstado(pedido.id);
     try {
       await api.patch("/api/plataforma/demonstracoes/" + pedido.id, { estado: estado });
@@ -328,6 +357,91 @@ export default function PlataformaPage() {
       avisar("error", e.message);
     } finally {
       setMudandoEstado(null);
+    }
+  };
+
+  // Abrir conversao: carrega os planos para o administrador escolher e mostra
+  // quantos dias de teste a conta tera (por omissao 7, data fim 7 dias depois).
+  var abrirConverter = async function (pedido) {
+    setModalConverter(pedido);
+    setCredenciaisDemo(null);
+    setPlanoId("");
+    setDiasTeste(7);
+    try {
+      var r = await api.get("/api/planos");
+      var lista = (r && r.dados) || [];
+      setPlanos(lista.filter(function (p) { return p.activo !== false; }));
+      var teste = lista.find(function (p) { return /teste/i.test(p.nome); });
+      if (teste) {
+        setPlanoId(teste.id);
+        setDiasTeste(parseInt(teste.duracao_dias, 10) || 7);
+      }
+    } catch (e) {
+      avisar("error", "Não foi possível carregar os planos: " + e.message);
+    }
+  };
+
+  var converterPedido = async function () {
+    if (!modalConverter || convertendo) return;
+    setConvertendo(true);
+    try {
+      var r = await api.post("/api/plataforma/demonstracoes/" + modalConverter.id + "/converter", {
+        plano_id: planoId || undefined,
+        dias: diasTeste,
+      });
+      setCredenciaisDemo(r && r.dados ? r.dados : r);
+      avisar("success", "Conta de teste criada. Envie as credenciais ao cliente.");
+      await carregar();
+    } catch (e) {
+      avisar("error", e.message);
+    } finally {
+      setConvertendo(false);
+    }
+  };
+
+  var reenviarCredenciais = async function (pedido) {
+    if (ocupadoPedido) return;
+    setOcupadoPedido("reenviar:" + pedido.id);
+    try {
+      var r = await api.post("/api/plataforma/demonstracoes/" + pedido.id + "/reenviar", {});
+      setCredenciaisDemo({
+        organizacao: { nome: pedido.empresa },
+        administrador: { email: r.dados.email },
+        password_temporaria: r.dados.password_temporaria,
+        email: r.dados.envio,
+      });
+      avisar("success", "Novas credenciais geradas e enviadas.");
+    } catch (e) {
+      avisar("error", e.message);
+    } finally {
+      setOcupadoPedido("");
+    }
+  };
+
+  var reactivarTeste = async function (pedido) {
+    if (ocupadoPedido) return;
+    setOcupadoPedido("reactivar:" + pedido.id);
+    try {
+      await api.post("/api/plataforma/demonstracoes/" + pedido.id + "/reactivar", { dias: 7 });
+      avisar("success", "Período de teste reactivado por 7 dias.");
+      await carregar();
+    } catch (e) {
+      avisar("error", e.message);
+    } finally {
+      setOcupadoPedido("");
+    }
+  };
+
+  var copiarCredenciais = async function () {
+    if (!credenciaisDemo) return;
+    var texto = "Email: " + ((credenciaisDemo.administrador && credenciaisDemo.administrador.email) || "") +
+      "\nPalavra-passe: " + (credenciaisDemo.password_temporaria || "") +
+      "\nAcesso: https://www.kamgest-srh.com/login";
+    try {
+      await navigator.clipboard.writeText(texto);
+      avisar("success", "Credenciais copiadas.");
+    } catch (e) {
+      avisar("error", "Não foi possível copiar. Selecione o texto manualmente.");
     }
   };
 
@@ -358,250 +472,358 @@ export default function PlataformaPage() {
       })
     : utilizadoresOrg;
 
+  var novosPedidos = pedidos.filter(function (p) { return p.estado === "Novo"; }).length;
+
   var cartoes = [
     { label: "Organizações", valor: resumo.organizacoes, icone: "corporate_fare" },
-    { label: "Activas", valor: resumo.organizacoes_activas, icone: "check_circle" },
+    { label: "Organizações activas", valor: resumo.organizacoes_activas, icone: "verified" },
     { label: "Utilizadores", valor: resumo.utilizadores, icone: "group" },
     { label: "Colaboradores", valor: resumo.colaboradores, icone: "badge" },
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-7">
+    <div className="space-y-5">
       <PageHeader
-        titulo="Plataforma"
-        subtitulo="Gestão das organizações ligadas ao sistema"
+        titulo="Painel de suporte"
+        subtitulo="Organizações, pedidos de demonstração e contas de teste"
         breadcrumb={[{ label: "Plataforma" }]}
         acoes={
-          <Button onClick={abrirCriar}>
-            <span className="material-symbols-outlined text-[18px]">add_business</span>
-            Nova organização
-          </Button>
+          <>
+            <button type="button" onClick={actualizarTudo} className={btnNeutroCls}>
+              <span className="material-symbols-outlined text-[18px]">refresh</span>
+              Actualizar
+            </button>
+            <Button onClick={abrirCriar}>
+              <span className="material-symbols-outlined text-[18px]">add_business</span>
+              Nova organização
+            </Button>
+          </>
         }
       />
 
-      <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/15">
-        <span className="material-symbols-outlined text-[20px] text-primary mt-0.5">shield</span>
+      <div className="flex items-start gap-2.5 rounded-xl border border-outline-variant/40 bg-surface-card px-4 py-3">
+        <span className="material-symbols-outlined text-[18px] text-primary flex-shrink-0">shield</span>
         <p className="text-[12px] text-on-surface-variant leading-relaxed">
-          Esta conta é da plataforma e não pertence a nenhuma organização. Aqui só são geridas as organizações e as
-          contagens de utilizadores e colaboradores. Os dados internos de cada organização nunca são mostrados nem
-          partilhados com outra organização.
+          Conta da plataforma. Aqui só são geridas organizações, contagens, pedidos de demonstração e contas de teste.
+          Os dados internos de cada organização nunca são mostrados.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {cartoes.map(function (c) {
           return (
-            <div key={c.label} className="bg-surface-card border border-outline-variant/30 rounded-xl p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] sm:text-[12px] font-semibold text-on-surface-variant/70">{c.label}</span>
-                <span className="material-symbols-outlined text-[18px] text-primary/70">{c.icone}</span>
+            <div key={c.label} className="bg-surface-card border border-outline-variant/40 rounded-xl p-4 flex items-center gap-3">
+              <span className="w-10 h-10 rounded-lg bg-primary/10 text-primary grid place-items-center flex-shrink-0">
+                <span className="material-symbols-outlined text-[20px]">{c.icone}</span>
+              </span>
+              <div className="min-w-0">
+                <p className="text-[22px] font-bold text-on-surface leading-none">{c.valor}</p>
+                <p className="text-[11px] font-semibold text-on-surface-variant mt-1 leading-tight">{c.label}</p>
               </div>
-              <p className="text-2xl sm:text-[28px] font-bold text-on-surface mt-1.5 leading-none">{c.valor}</p>
             </div>
           );
         })}
-      </div>
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:max-w-xs">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] text-outline">search</span>
-          <input
-            type="text"
-            value={busca}
-            onChange={function (e) { setBusca(e.target.value); }}
-            placeholder="Pesquisar organização, NIF, cidade..."
-            className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface-container/60 border border-outline-variant/40 text-[13px] text-on-surface outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-all"
-          />
-        </div>
-        <span className="text-[12px] text-on-surface-variant/60">{visiveis.length} de {organizacoes.length} organizações</span>
       </div>
 
       {erro && (
         <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-error-container text-error text-[13px] font-semibold">
           <span className="material-symbols-outlined text-[20px]">error</span>
           {erro}
-          <button onClick={function () { setLoading(true); carregar(); }} className="ml-auto underline">Tentar de novo</button>
+          <button type="button" onClick={actualizarTudo} className="ml-auto underline">Tentar de novo</button>
         </div>
       )}
 
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map(function (i) {
-            return <div key={i} className="h-16 rounded-xl bg-surface-container animate-pulse" />;
-          })}
-        </div>
-      ) : visiveis.length === 0 ? (
-        <div className="bg-surface-card border border-outline-variant/30 rounded-xl py-14 px-6 text-center">
-          <span className="material-symbols-outlined text-[40px] text-on-surface-variant/25 block mb-2">corporate_fare</span>
-          <p className="text-[14px] font-semibold text-on-surface">
-            {organizacoes.length === 0 ? "Ainda não há organizações" : "Nenhuma organização encontrada"}
-          </p>
-          <p className="text-[12px] text-on-surface-variant/70 mt-1">
-            {organizacoes.length === 0 ? "Crie a primeira organização para começar." : "Altere a pesquisa."}
-          </p>
-        </div>
-      ) : (
-        <div className="bg-surface-card border border-outline-variant/30 rounded-xl overflow-hidden">
-          {/* Cabeçalho da tabela (desktop) */}
-          <div className="hidden md:grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1.1fr)_110px_168px] gap-4 px-5 py-3 border-b border-outline-variant/30 bg-surface-container/40">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60">Organização</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60">Contacto</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60">Equipa</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60">Estado</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60 text-right">Acções</span>
-          </div>
-
-          <div className="divide-y divide-outline-variant/20">
-            {visiveis.map(function (org) {
-              var logo = srcLogo(org.logo_url);
-              return (
-                <div
-                  key={org.id}
-                  className="grid grid-cols-1 md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1.1fr)_110px_168px] gap-3 md:gap-4 px-4 sm:px-5 py-4 items-center hover:bg-surface-container/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {logo ? (
-                      <div className="w-10 h-10 rounded-lg bg-white border border-outline-variant/30 flex items-center justify-center overflow-hidden flex-shrink-0">
-                        <img src={logo} alt={"Logo de " + org.nome} className="max-h-8 max-w-full object-contain" />
-                      </div>
-                    ) : (
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center flex-shrink-0">
-                        <span className="text-[12px] font-bold text-primary">{iniciais(org.nome)}</span>
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-on-surface truncate">{org.nome}</p>
-                      <p className="text-[11px] text-on-surface-variant/60 truncate">
-                        {[org.nome_curto, org.nif ? "NIF " + org.nif : null].filter(Boolean).join(" · ") || "Sem sigla"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="min-w-0 md:pl-0 pl-[52px]">
-                    <p className="text-[12px] text-on-surface-variant truncate">{org.email || "Sem email"}</p>
-                    <p className="text-[11px] text-on-surface-variant/60 truncate">
-                      {[org.telefone, org.cidade].filter(Boolean).join(" · ") || org.dominio || "—"}
-                    </p>
-                  </div>
-
-                  <div className="md:pl-0 pl-[52px]">
-                    <p className="text-[12px] text-on-surface-variant">
-                      <span className="font-semibold text-on-surface">{org.utilizadores}</span> utilizadores
-                    </p>
-                    <p className="text-[11px] text-on-surface-variant/60">
-                      <span className="font-semibold text-on-surface-variant">{org.colaboradores}</span> colaboradores
-                    </p>
-                  </div>
-
-                  <div className="md:pl-0 pl-[52px]">
-                    {org.activo !== false ? (
-                      <Badge variant="success">Activa</Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-outline">Desactivada</Badge>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1 md:justify-end md:pl-0 pl-[52px]">
-                    <button
-                      onClick={function () { abrirSenha(org); }}
-                      title="Repor palavra-passe"
-                      className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/5 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[19px]">key</span>
-                    </button>
-                    <button
-                      onClick={function () { abrirEditar(org); }}
-                      title="Editar organização"
-                      className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/5 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[19px]">edit</span>
-                    </button>
-                    <button
-                      onClick={function () { setModalLogo(org); }}
-                      title="Alterar logo"
-                      className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/5 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[19px]">image</span>
-                    </button>
-                    <button
-                      onClick={function () { setModalEstado(org); }}
-                      title={org.activo !== false ? "Desactivar organização" : "Activar organização"}
-                      className={"p-2 rounded-lg transition-colors hover:bg-surface-container " + (org.activo !== false ? "text-on-surface-variant hover:text-error" : "text-success hover:text-success")}
-                    >
-                      <span className="material-symbols-outlined text-[19px]">power_settings_new</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ==================== PEDIDOS DE DEMONSTRAÇÃO ==================== */}
-      <div className="space-y-3 pt-1">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-[14px] font-bold text-on-surface">Pedidos de demonstração</h3>
-            <p className="text-[11px] text-on-surface-variant/60">Pedidos enviados pelo formulário do site. Só o super administrador vê esta lista.</p>
-          </div>
-          <div className="relative w-full sm:max-w-xs">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] text-outline">search</span>
-            <input
-              type="text"
-              value={buscaPedido}
-              onChange={function (e) { setBuscaPedido(e.target.value); }}
-              placeholder="Pesquisar nome, empresa, email..."
-              className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface-container/60 border border-outline-variant/40 text-[13px] text-on-surface outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-all"
-            />
-          </div>
-        </div>
-
-        {pedidosVisiveis.length === 0 ? (
-          <div className="bg-surface-card border border-outline-variant/30 rounded-xl py-10 px-6 text-center">
-            <span className="material-symbols-outlined text-[36px] text-on-surface-variant/25 block mb-2">inbox</span>
-            <p className="text-[13px] font-semibold text-on-surface">
-              {pedidos.length === 0 ? "Ainda não há pedidos de demonstração" : "Nenhum pedido encontrado"}
-            </p>
-            <p className="text-[12px] text-on-surface-variant/70 mt-1">
-              {pedidos.length === 0 ? "Os pedidos do formulário do site aparecem aqui." : "Altere a pesquisa."}
-            </p>
-          </div>
-        ) : (
-          <div className="bg-surface-card border border-outline-variant/30 rounded-xl divide-y divide-outline-variant/20">
-            {pedidosVisiveis.map(function (p) {
-              return (
-                <div key={p.id} className="p-4 sm:p-5 space-y-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-on-surface truncate">{p.nome} <span className="font-normal text-on-surface-variant">· {p.empresa}</span></p>
-                      <p className="text-[11px] text-on-surface-variant/70 truncate">
-                        <a href={"mailto:" + p.email} className="underline">{p.email}</a>
-                        {p.telefone ? (" · " + p.telefone) : ""}
-                        {" · " + new Date(p.createdAt).toLocaleString("pt-AO")}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <Badge variant={p.estado === "Novo" ? "warning" : p.estado === "Contactado" ? "info" : "success"}>{p.estado}</Badge>
-                      <select
-                        value={p.estado}
-                        disabled={mudandoEstado === p.id}
-                        onChange={function (e) { mudarEstadoPedido(p, e.target.value); }}
-                        className="h-9 px-2 rounded-lg bg-surface-container/60 border border-outline-variant/40 text-[12px] text-on-surface outline-none focus:border-primary/50"
-                      >
-                        <option value="Novo">Novo</option>
-                        <option value="Contactado">Contactado</option>
-                        <option value="Fechado">Fechado</option>
-                      </select>
-                    </div>
-                  </div>
-                  <p className="text-[12px] text-on-surface-variant whitespace-pre-line leading-relaxed">{p.mensagem}</p>
-                </div>
-              );
-            })}
-          </div>
-        )}
+      {/* Separadores: separa claramente organizações de pedidos */}
+      <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant/40">
+        <button
+          type="button"
+          onClick={function () { setAba("organizacoes"); }}
+          aria-pressed={aba === "organizacoes"}
+          className={"inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer " +
+            (aba === "organizacoes" ? "bg-surface text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface")}
+        >
+          <span className="material-symbols-outlined text-[18px]">corporate_fare</span>
+          Organizações
+          <span className="ml-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">{organizacoes.length}</span>
+        </button>
+        <button
+          type="button"
+          onClick={function () { setAba("pedidos"); }}
+          aria-pressed={aba === "pedidos"}
+          className={"inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer " +
+            (aba === "pedidos" ? "bg-surface text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface")}
+        >
+          <span className="material-symbols-outlined text-[18px]">inbox</span>
+          Pedidos de demonstração
+          <span className="ml-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">{pedidos.length}</span>
+          {novosPedidos > 0 && (
+            <span className="ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-warning/15 text-warning">{novosPedidos} novos</span>
+          )}
+        </button>
       </div>
+
+      {/* ==================== ORGANIZACOES ==================== */}
+      {aba === "organizacoes" && (
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative w-full sm:max-w-sm">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] text-outline">search</span>
+              <input
+                type="text"
+                value={busca}
+                onChange={function (e) { setBusca(e.target.value); }}
+                placeholder="Pesquisar organização, NIF, cidade..."
+                aria-label="Pesquisar organizações"
+                className={inputBarraCls}
+              />
+            </div>
+            <span className="text-[12px] text-on-surface-variant">{visiveis.length} de {organizacoes.length} organizações</span>
+          </div>
+
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map(function (i) {
+                return <div key={i} className="h-20 rounded-xl bg-surface-container animate-pulse" />;
+              })}
+            </div>
+          ) : visiveis.length === 0 ? (
+            <div className="bg-surface-card border border-outline-variant/40 rounded-xl py-14 px-6 text-center">
+              <span className="material-symbols-outlined text-[36px] text-outline block mb-2">corporate_fare</span>
+              <p className="text-[14px] font-semibold text-on-surface">
+                {organizacoes.length === 0 ? "Ainda não há organizações" : "Nenhuma organização encontrada"}
+              </p>
+              <p className="text-[12px] text-on-surface-variant mt-1">
+                {organizacoes.length === 0 ? "Crie a primeira organização para começar." : "Altere a pesquisa."}
+              </p>
+            </div>
+          ) : (
+            <div className="bg-surface-card border border-outline-variant/40 rounded-xl overflow-hidden">
+              <div className="hidden xl:grid grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_100px_auto] gap-4 px-5 py-3 border-b border-outline-variant/40 bg-surface-container text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                <span>Organização</span>
+                <span>Contacto</span>
+                <span>Equipa</span>
+                <span>Estado</span>
+                <span className="text-right">Acções</span>
+              </div>
+
+              <div className="divide-y divide-outline-variant/30">
+                {visiveis.map(function (org) {
+                  var logo = srcLogo(org.logo_url);
+                  var activa = org.activo !== false;
+                  var ocupado = false;
+                  return (
+                    <div
+                      key={org.id}
+                      className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_100px_auto] gap-3 xl:gap-4 px-4 sm:px-5 py-4 items-center"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {logo ? (
+                          <div className="w-10 h-10 rounded-lg bg-white border border-outline-variant/40 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            <img src={logo} alt={"Logo de " + org.nome} className="max-h-8 max-w-full object-contain" />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
+                            <span className="text-[12px] font-bold text-primary">{iniciais(org.nome)}</span>
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold text-on-surface truncate">{org.nome}</p>
+                          <p className="text-[11px] text-on-surface-variant truncate">
+                            {[org.nome_curto, org.nif ? "NIF " + org.nif : null].filter(Boolean).join(" · ") || "Sem sigla"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className={legendaCls}>Contacto</p>
+                        <p className="text-[12px] text-on-surface-variant truncate">{org.email || "Sem email"}</p>
+                        <p className="text-[11px] text-on-surface-variant truncate">
+                          {[org.telefone, org.cidade].filter(Boolean).join(" · ") || org.dominio || "—"}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className={legendaCls}>Equipa</p>
+                        <p className="text-[12px] text-on-surface-variant">
+                          <span className="font-semibold text-on-surface">{org.utilizadores}</span> utilizadores
+                        </p>
+                        <p className="text-[11px] text-on-surface-variant">
+                          <span className="font-semibold text-on-surface">{org.colaboradores}</span> colaboradores
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className={legendaCls}>Estado</p>
+                        {activa ? (
+                          <Badge variant="success">Activa</Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-on-surface-variant">Desactivada</Badge>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 xl:justify-end">
+                        <button
+                          type="button"
+                          onClick={function () { abrirSenha(org); }}
+                          className={btnAcaoCls}
+                          title="Repor palavra-passe de um utilizador"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">key</span>
+                          Palavra-passe
+                        </button>
+                        <button
+                          type="button"
+                          onClick={function () { abrirEditar(org); }}
+                          className={btnAcaoCls}
+                          title="Editar organização"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">edit</span>
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={function () { setModalLogo(org); }}
+                          className={btnAcaoCls}
+                          title="Alterar logo"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">image</span>
+                          Logo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={function () { setModalEstado(org); }}
+                          title={activa ? "Desactivar organização" : "Activar organização"}
+                          className={btnAcaoCls + (activa ? " hover:border-error/60 hover:text-error" : " text-success hover:border-success/60 hover:text-success")}
+                        >
+                          <span className="material-symbols-outlined text-[16px]">power_settings_new</span>
+                          {activa ? "Desactivar" : "Activar"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================== PEDIDOS DE DEMONSTRACAO ==================== */}
+      {aba === "pedidos" && (
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative w-full sm:max-w-sm">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[18px] text-outline">search</span>
+              <input
+                type="text"
+                value={buscaPedido}
+                onChange={function (e) { setBuscaPedido(e.target.value); }}
+                placeholder="Pesquisar nome, empresa, email..."
+                aria-label="Pesquisar pedidos de demonstração"
+                className={inputBarraCls}
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-[12px] text-on-surface-variant">{pedidosVisiveis.length} de {pedidos.length} pedidos</span>
+              <button
+                type="button"
+                onClick={carregarDemonstracoes}
+                title="Actualizar lista de pedidos"
+                aria-label="Actualizar pedidos de demonstração"
+                className="h-10 w-10 grid place-items-center rounded-lg border border-outline-variant/60 text-on-surface-variant hover:text-primary hover:border-primary/60 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">refresh</span>
+              </button>
+            </div>
+          </div>
+
+          {pedidosVisiveis.length === 0 ? (
+            <div className="bg-surface-card border border-outline-variant/40 rounded-xl py-10 px-6 text-center">
+              <span className="material-symbols-outlined text-[32px] text-outline block mb-2">inbox</span>
+              <p className="text-[13px] font-semibold text-on-surface">
+                {pedidos.length === 0 ? "Ainda não há pedidos de demonstração" : "Nenhum pedido encontrado"}
+              </p>
+              <p className="text-[12px] text-on-surface-variant mt-1">
+                {pedidos.length === 0 ? "Os pedidos do formulário do site aparecem aqui." : "Altere a pesquisa."}
+              </p>
+            </div>
+          ) : (
+            <div className="bg-surface-card border border-outline-variant/40 rounded-xl divide-y divide-outline-variant/30">
+              {pedidosVisiveis.map(function (p) {
+                var convertido = p.estado === "Convertido";
+                return (
+                  <div key={p.id} className="p-4 sm:p-5 space-y-2.5">
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-semibold text-on-surface truncate">
+                          {p.nome} <span className="font-normal text-on-surface-variant">· {p.empresa}</span>
+                        </p>
+                        <p className="text-[11px] text-on-surface-variant truncate">
+                          <a href={"mailto:" + p.email} className="underline hover:text-primary">{p.email}</a>
+                          {p.telefone ? (" · " + p.telefone) : ""}
+                          {" · " + new Date(p.createdAt).toLocaleString("pt-AO")}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                        <Badge variant={p.estado === "Novo" ? "warning" : p.estado === "Contactado" ? "info" : "success"}>{p.estado}</Badge>
+                        {convertido ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={function () { reactivarTeste(p); }}
+                              disabled={!!ocupadoPedido}
+                              title="Reactivar período de teste por 7 dias"
+                              className={btnAcaoCls}
+                            >
+                              <span className="material-symbols-outlined text-[16px]">restart_alt</span>
+                              {ocupadoPedido === "reactivar:" + p.id ? "A reactivar..." : "Reactivar teste"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={function () { reenviarCredenciais(p); }}
+                              disabled={!!ocupadoPedido}
+                              title="Gerar novas credenciais e enviar por email"
+                              className={btnAcaoCls}
+                            >
+                              <span className="material-symbols-outlined text-[16px]">forward_to_inbox</span>
+                              {ocupadoPedido === "reenviar:" + p.id ? "A enviar..." : "Reenviar credenciais"}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <select
+                              value={p.estado}
+                              disabled={mudandoEstado === p.id}
+                              onChange={function (e) { mudarEstadoPedido(p, e.target.value); }}
+                              aria-label={"Estado do pedido de " + p.nome}
+                              className="h-9 px-2.5 rounded-lg bg-surface-container/60 border border-outline-variant/50 text-[12px] text-on-surface outline-none focus:border-primary"
+                            >
+                              <option value="Novo">Novo</option>
+                              <option value="Contactado">Contactado</option>
+                              <option value="Fechado">Fechado</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={function () { abrirConverter(p); }}
+                              disabled={p.estado === "Fechado"}
+                              title={p.estado === "Fechado" ? "Reabra o pedido antes de criar a conta" : "Criar conta de teste"}
+                              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-[12px] font-semibold text-white hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">person_add</span>
+                              Criar conta de teste
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-[12px] text-on-surface-variant whitespace-pre-line leading-relaxed">{p.mensagem}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ==================== CRIAR ==================== */}
       <Modal
@@ -668,7 +890,7 @@ export default function PlataformaPage() {
 
           <div className="border-t border-outline-variant/30 pt-5">
             <h4 className="text-[12px] font-bold text-on-surface uppercase tracking-wider mb-1">Primeiro administrador</h4>
-            <p className="text-[12px] text-on-surface-variant/70 mb-3">
+            <p className="text-[12px] text-on-surface-variant mb-3">
               Opcional, mas sem esta conta ninguém consegue entrar na organização. O nome de utilizador é gerado
               automaticamente a partir do email.
             </p>
@@ -683,8 +905,8 @@ export default function PlataformaPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className={labelCls}>Palavra-passe (mínimo 8 caracteres)</label>
-                <input type="text" value={form.admin_password} onChange={function (e) { alterarCampo("admin_password", e.target.value); }} className={inputCls} autoComplete="new-password" />
-                <p className="text-[11px] text-on-surface-variant/60 mt-1">
+                <input type="password" value={form.admin_password} onChange={function (e) { alterarCampo("admin_password", e.target.value); }} className={inputCls} autoComplete="new-password" />
+                <p className="text-[11px] text-on-surface-variant mt-1">
                   Entregue estes dados ao administrador da organização. Ele poderá alterar a palavra-passe depois de entrar.
                 </p>
               </div>
@@ -762,24 +984,24 @@ export default function PlataformaPage() {
       >
         {modalLogo && (
           <div className="space-y-4">
-            <div className="border-2 border-dashed border-outline-variant/40 rounded-xl p-4 text-center">
+            <div className="border-2 border-dashed border-outline-variant/50 rounded-xl p-4 text-center">
               {modalLogo.logo_url ? (
-                <div className="w-full h-28 flex items-center justify-center bg-white rounded-lg border border-outline-variant/20 overflow-hidden">
+                <div className="w-full h-28 flex items-center justify-center bg-white rounded-lg border border-outline-variant/30 overflow-hidden">
                   <img src={srcLogo(modalLogo.logo_url)} alt={"Logo de " + modalLogo.nome} className="max-h-24 max-w-full object-contain" />
                 </div>
               ) : (
                 <div className="py-6">
-                  <span className="material-symbols-outlined text-[36px] text-outline-variant/50 block mb-1">image</span>
-                  <p className="text-[12px] text-on-surface-variant/60">Sem logo definido</p>
+                  <span className="material-symbols-outlined text-[32px] text-outline block mb-1">image</span>
+                  <p className="text-[12px] text-on-surface-variant">Sem logo definido</p>
                 </div>
               )}
             </div>
-            <p className="text-[12px] text-on-surface-variant/70">
+            <p className="text-[12px] text-on-surface-variant">
               O logo aparece na barra do sistema e nos PDFs desta organização (folha salarial, contratos e relatórios).
-              Use PNG ou JPG até 2 MB.
+              Use PNG, JPG ou WEBP até 2 MB.
             </p>
-            <label className={"flex items-center justify-center gap-2 w-full h-10 rounded-lg border border-primary/30 text-primary text-[13px] font-semibold cursor-pointer hover:bg-primary/5 transition-colors " + (uploadingLogo ? "opacity-60 pointer-events-none" : "")}>
-              <input type="file" accept="image/*" className="hidden" onChange={function (e) { carregarLogo(e.target.files[0]); }} />
+            <label className={"flex items-center justify-center gap-2 w-full h-10 rounded-lg border border-primary/50 text-primary text-[13px] font-semibold cursor-pointer hover:bg-primary/5 transition-colors " + (uploadingLogo ? "opacity-60 pointer-events-none" : "")}>
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={function (e) { carregarLogo(e.target.files[0]); }} />
               <span className="material-symbols-outlined text-[18px]">cloud_upload</span>
               {uploadingLogo ? "A carregar..." : modalLogo.logo_url ? "Substituir logo" : "Carregar logo"}
             </label>
@@ -839,24 +1061,24 @@ export default function PlataformaPage() {
       >
         {senhaReposta ? (
           <div className="space-y-3">
-            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-success/10 border border-success/15">
+            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-success/10 border border-success/20">
               <span className="material-symbols-outlined text-[20px] text-success mt-0.5">check_circle</span>
               <p className="text-[12px] text-on-surface leading-relaxed">
                 A palavra-passe de <strong>{senhaReposta.utilizador.nome_completo || senhaReposta.utilizador.email}</strong> em{" "}
                 <strong>{senhaReposta.organizacao}</strong> foi reposta.
               </p>
             </div>
-            <div className="rounded-lg bg-surface-container/60 border border-outline-variant/30 p-4 space-y-2">
+            <div className="rounded-lg bg-surface-container/60 border border-outline-variant/40 p-4 space-y-2">
               <div>
-                <p className="text-[10px] font-bold text-on-surface-variant/60 uppercase tracking-wider">Utilizador</p>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Utilizador</p>
                 <p className="text-[13px] font-semibold text-on-surface break-all">{senhaReposta.utilizador.email || senhaReposta.utilizador.username}</p>
               </div>
               <div>
-                <p className="text-[10px] font-bold text-on-surface-variant/60 uppercase tracking-wider">Nova palavra-passe</p>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Nova palavra-passe</p>
                 <p className="text-[13px] font-bold text-on-surface break-all font-mono">{senhaReposta.password}</p>
               </div>
             </div>
-            <p className="text-[11px] text-on-surface-variant/60">
+            <p className="text-[11px] text-on-surface-variant">
               Entregue estes dados à pessoa e recomende que altere a palavra-passe depois de entrar. Não volta a ser
               mostrada.
             </p>
@@ -882,20 +1104,20 @@ export default function PlataformaPage() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-outline-variant/30 overflow-hidden">
+            <div className="rounded-lg border border-outline-variant/40 overflow-hidden">
               {carregandoUtilizadores ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="w-6 h-6 border-2 border-outline-variant border-t-primary rounded-full animate-spin" />
                 </div>
               ) : utilizadoresVisiveis.length === 0 ? (
                 <div className="py-8 px-4 text-center">
-                  <span className="material-symbols-outlined text-[28px] text-on-surface-variant/25 block mb-1">person_off</span>
-                  <p className="text-[12px] text-on-surface-variant/60">
+                  <span className="material-symbols-outlined text-[28px] text-outline block mb-1">person_off</span>
+                  <p className="text-[12px] text-on-surface-variant">
                     {utilizadoresOrg.length === 0 ? "Esta organização não tem utilizadores." : "Nenhum resultado para a procura."}
                   </p>
                 </div>
               ) : (
-                <div className="max-h-44 overflow-y-auto divide-y divide-outline-variant/20">
+                <div className="max-h-44 overflow-y-auto divide-y divide-outline-variant/30">
                   {utilizadoresVisiveis.map(function (u) {
                     var escolhido = utilizadorSenha && utilizadorSenha.id === u.id;
                     return (
@@ -903,19 +1125,19 @@ export default function PlataformaPage() {
                         key={u.id}
                         type="button"
                         onClick={function () { setUtilizadorSenha(u); }}
-                        className={"w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors " + (escolhido ? "bg-primary/10" : "hover:bg-surface-container/60")}
+                        className={"w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors cursor-pointer " + (escolhido ? "bg-primary/10" : "hover:bg-surface-container/60")}
                       >
                         <span className={"w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 " + (escolhido ? "border-primary" : "border-outline-variant")}>
                           {escolhido && <span className="w-2 h-2 rounded-full bg-primary" />}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[13px] font-semibold text-on-surface truncate">{u.nome_completo}</span>
-                          <span className="block text-[11px] text-on-surface-variant/60 truncate">
+                          <span className="block text-[11px] text-on-surface-variant truncate">
                             {[u.email, u.username].filter(Boolean).join(" · ")}
                           </span>
                         </span>
                         {u.bloqueado && <Badge variant="outline" className="text-error">Bloqueado</Badge>}
-                        {!u.activo && <Badge variant="outline" className="text-outline">Inactivo</Badge>}
+                        {!u.activo && <Badge variant="outline" className="text-on-surface-variant">Inactivo</Badge>}
                       </button>
                     );
                   })}
@@ -938,13 +1160,13 @@ export default function PlataformaPage() {
                   <button
                     type="button"
                     onClick={gerarSenha}
-                    className="flex items-center gap-1.5 h-10 px-3 rounded-lg border border-primary/30 text-primary text-[12px] font-semibold whitespace-nowrap hover:bg-primary/5 transition-colors flex-shrink-0"
+                    className="flex items-center gap-1.5 h-10 px-3 rounded-lg border border-primary/50 text-primary text-[12px] font-semibold whitespace-nowrap hover:bg-primary/5 transition-colors flex-shrink-0 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[17px]">casino</span>
                     Gerar
                   </button>
                 </div>
-                <p className="text-[11px] text-on-surface-variant/60 mt-1">
+                <p className="text-[11px] text-on-surface-variant mt-1">
                   A palavra-passe só é mostrada uma vez. Recomende ao utilizador que a altere depois de entrar.
                 </p>
               </div>
@@ -966,22 +1188,127 @@ export default function PlataformaPage() {
             <p className="text-[13px] text-on-surface-variant">
               Entregue estes dados ao administrador da organização. A palavra-passe é a que definiu no formulário.
             </p>
-            <div className="rounded-lg bg-surface-container/60 border border-outline-variant/30 p-4 space-y-2">
+            <div className="rounded-lg bg-surface-container/60 border border-outline-variant/40 p-4 space-y-2">
               <div>
-                <p className="text-[10px] font-bold text-on-surface-variant/60 uppercase tracking-wider">Nome</p>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Nome</p>
                 <p className="text-[13px] font-semibold text-on-surface">{credenciais.nome}</p>
               </div>
               <div>
-                <p className="text-[10px] font-bold text-on-surface-variant/60 uppercase tracking-wider">Email</p>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Email</p>
                 <p className="text-[13px] font-semibold text-on-surface break-all">{credenciais.email}</p>
               </div>
               <div>
-                <p className="text-[10px] font-bold text-on-surface-variant/60 uppercase tracking-wider">Nome de utilizador</p>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Nome de utilizador</p>
                 <p className="text-[13px] font-semibold text-on-surface break-all">{credenciais.username}</p>
               </div>
             </div>
-            <p className="text-[11px] text-on-surface-variant/60">
+            <p className="text-[11px] text-on-surface-variant">
               No primeiro acesso o sistema pede a alteração da palavra-passe.
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      {/* ==================== CONVERTER PEDIDO EM CONTA DE TESTE ==================== */}
+      <Modal
+        isOpen={!!modalConverter}
+        onClose={function () { setModalConverter(null); }}
+        title={modalConverter ? "Criar conta de teste · " + modalConverter.empresa : "Criar conta de teste"}
+        size="md"
+        footer={
+          <>
+            <Button variant="outline" onClick={function () { setModalConverter(null); }}>Cancelar</Button>
+            <Button onClick={converterPedido} disabled={convertendo}>
+              <span className="material-symbols-outlined text-[18px]">person_add</span>
+              {convertendo ? "A criar..." : "Criar conta e enviar credenciais"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="rounded-lg bg-primary/5 border border-primary/20 p-3.5 text-[12px] text-on-surface-variant leading-relaxed">
+            Será criada a organização <strong className="text-on-surface">{modalConverter && modalConverter.empresa}</strong> e uma
+            conta de administrador com o email <strong className="text-on-surface">{modalConverter && modalConverter.email}</strong>.
+            As credenciais são enviadas para esse email e a conta expira automaticamente ao fim do período de teste.
+          </div>
+          <div>
+            <label className={labelCls}>Plano</label>
+            <select value={planoId} onChange={function (e) { setPlanoId(e.target.value); }} className={inputCls}>
+              <option value="">Sem plano (apenas teste)</option>
+              {planos.map(function (p) {
+                return (
+                  <option key={p.id} value={p.id}>
+                    {p.nome} · {Number(p.preco_mensal).toLocaleString("pt-AO")} Kz/mês
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Duração do teste (dias)</label>
+            <input
+              type="number"
+              min="1"
+              max="365"
+              value={diasTeste}
+              onChange={function (e) { setDiasTeste(parseInt(e.target.value, 10) || 1); }}
+              className={inputCls}
+            />
+            <p className="text-[11px] text-on-surface-variant mt-1">Por omissão, 7 dias. Findo o prazo a conta é bloqueada até reactivação pelo suporte.</p>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ==================== CREDENCIAIS DA CONTA DE TESTE ==================== */}
+      <Modal
+        isOpen={!!credenciaisDemo}
+        onClose={function () { setCredenciaisDemo(null); }}
+        title="Conta de teste criada"
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={copiarCredenciais}>
+              <span className="material-symbols-outlined text-[18px]">content_copy</span>
+              Copiar
+            </Button>
+            <Button onClick={function () { setCredenciaisDemo(null); }}>Entendido</Button>
+          </>
+        }
+      >
+        {credenciaisDemo && (
+          <div className="space-y-3">
+            {credenciaisDemo.email && !credenciaisDemo.email.enviado && (
+              <p className="rounded-lg bg-error-container text-error text-[12px] p-3 leading-relaxed">
+                A conta foi criada, mas o email não foi enviado: {credenciaisDemo.email.mensagem}
+                {" "}Entregue as credenciais abaixo ao cliente.
+              </p>
+            )}
+            <div className="rounded-lg bg-surface-container/60 border border-outline-variant/40 p-4 space-y-3">
+              <div>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Organização</p>
+                <p className="text-[13px] font-semibold text-on-surface">
+                  {(credenciaisDemo.organizacao && credenciaisDemo.organizacao.nome) || (modalConverter && modalConverter.empresa) || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Email de acesso</p>
+                <p className="text-[13px] font-semibold text-on-surface break-all">
+                  {(credenciaisDemo.administrador && credenciaisDemo.administrador.email) || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Palavra-passe temporária</p>
+                <p className="text-[14px] font-bold text-on-surface break-all font-mono">{credenciaisDemo.password_temporaria}</p>
+              </div>
+              {credenciaisDemo.subscricao && (
+                <div>
+                  <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Teste até</p>
+                  <p className="text-[13px] font-semibold text-on-surface">{credenciaisDemo.subscricao.data_fim}</p>
+                </div>
+              )}
+            </div>
+            <p className="text-[11px] text-on-surface-variant">
+              Esta palavra-passe só é mostrada uma vez. O utilizador será obrigado a alterá-la no primeiro acesso.
             </p>
           </div>
         )}

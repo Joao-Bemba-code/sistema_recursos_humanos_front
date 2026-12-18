@@ -6,6 +6,7 @@ import PwaRegister from "@/components/PwaRegister";
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
+  variable: "--font-inter",
 });
 
 export const metadata = {
@@ -49,12 +50,14 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt-AO" className={inter.className}>
+    <html lang="pt-AO" className={inter.variable}>
       <head>
         <link rel="preload" href="/fonts/material-symbols/material-symbols-outlined.woff2?v=20261128" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link href="/fonts/material-symbols.css?v=20261128" rel="stylesheet" />
       </head>
       <body className="min-h-screen bg-background text-on-surface">
+        <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
+        <span id="conteudo-principal" className="sr-only">Início do conteúdo principal</span>
         <AuthProvider>{children}</AuthProvider>
         <PwaRegister />
       </body>

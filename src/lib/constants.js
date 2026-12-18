@@ -4,14 +4,36 @@ export const API_URL = process.env.NODE_ENV === "production"
 
 // Modulos visiveis a qualquer utilizador autenticado, sem depender da matriz
 // de permissoes (o backend restringe os dados ao proprio utilizador).
-export const MODULOS_ABERTOS_TODOS = ["tarefas", "mensagens", "minhas_formacoes", "banco_horas", "atividades"];
+export const MODULOS_ABERTOS_TODOS = ["tarefas", "mensagens", "minhas_formacoes", "banco_horas", "atividades", "comunicados"];
 
 // Atalhos pessoais: só aparecem para quem não tem perfil administrativo.
 // Um gestor trata as formações no módulo "Formação", não em "As Minhas Formações".
 export const MODULOS_SO_COLABORADOR = ["minhas_formacoes"];
 
+// Mapeia itens do menu para a chave do modulo no plano da organizacao.
+// null = item pessoal/transversal que nao depende do plano.
+var MODULO_PLANO = {
+  minhas_formacoes: "formacao",
+  banco_horas: "assiduidade",
+  mensagens: null,
+  atividades: null,
+  creditos: null,
+};
+
+// O plano da organizacao pode limitar os modulos disponiveis. A lista chega
+// no utilizador.modulos_plano (null = sem restricao, todos os modulos).
+export function planoPermiteModulo(modulo, auth) {
+  if (!modulo) return true;
+  var restritos = auth && auth.utilizador ? auth.utilizador.modulos_plano : null;
+  if (!Array.isArray(restritos)) return true;
+  var chave = Object.prototype.hasOwnProperty.call(MODULO_PLANO, modulo) ? MODULO_PLANO[modulo] : modulo;
+  if (!chave) return true;
+  return restritos.indexOf(chave) !== -1;
+}
+
 export function moduloVisivelPara(modulo, auth) {
   if (!modulo) return true;
+  if (!planoPermiteModulo(modulo, auth)) return false;
   if (MODULOS_SO_COLABORADOR.indexOf(modulo) !== -1) {
     return !!(auth && typeof auth.isAdmin === "function" && !auth.isAdmin());
   }
@@ -25,7 +47,7 @@ export const NAV_ITEMS = [
     items: [
       { label: "Painel", href: "/dashboard", icon: "dashboard", modulo: null },
       { label: "Portal", href: "/dashboard/portal", icon: "person", modulo: "portal" },
-      { label: "Comunicados", href: "/dashboard/comunicados", icon: "campaign", modulo: null },
+      { label: "Comunicados", href: "/dashboard/comunicados", icon: "campaign", modulo: "comunicados" },
       { label: "Mensagens", href: "/dashboard/mensagens", icon: "forum", modulo: "mensagens" },
       { label: "As Minhas Formações", href: "/dashboard/minhas-formacoes", icon: "school", modulo: "minhas_formacoes" },
     ],

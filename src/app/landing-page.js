@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   ArrowUp,
@@ -11,9 +11,14 @@ import {
   Fingerprint,
   LayoutDashboard,
   LockKeyhole,
+  Mail,
+  MapPin,
   Network,
+  Phone,
+  Clock,
   Users,
 } from 'lucide-react'
+import { API_URL } from '@/lib/constants'
 import { ContactForm } from '@/components/landing-contact-form'
 import { ModuleExplorer, modules } from '@/components/landing-module-explorer'
 import { SiteHeader } from '@/components/landing-site-header'
@@ -39,15 +44,10 @@ const faqs = [
   { q: 'Como começo?', a: 'Peça uma demonstração. A nossa equipa conhece a sua realidade, apresenta os módulos relevantes e ajuda a definir os próximos passos.' },
 ]
 
-// Planos: para mudar o preco mensal, edite `preco` (numero, em Kz). Deixe vazio
-// para mostrar "Proposta à medida". A moeda e o desconto anual tambem estao aqui.
+// Os planos sao carregados do painel de suporte (base de dados) pela API
+// publica. A moeda e o desconto anual ficam no codigo.
 const moeda = 'Kz'
 const descontoAnual = 0.1
-const plans = [
-  { name: 'Essencial', preco: 30000, eyebrow: 'Para equipas pequenas', text: 'Organize o essencial e dê à equipa uma forma mais simples de tratar dos pedidos.', features: ['Área do colaborador', 'Pedidos e aprovações', 'Férias e documentos', 'Relatórios essenciais'] },
-  { name: 'Profissional', preco: 100000, eyebrow: 'Para equipas em crescimento', text: 'Mais controlo sobre as rotinas de RH, com os módulos reunidos numa experiência completa.', features: ['Todos os módulos', 'Assiduidade e banco de horas', 'Formação e desempenho', 'Acompanhamento e suporte'], popular: true },
-  { name: 'Empresa', preco: 200000, eyebrow: 'Para operações complexas', text: 'Uma solução ajustada a várias organizações, equipas e necessidades de integração.', features: ['Várias organizações', 'Integração biométrica', 'Configuração acompanhada', 'Acompanhamento dedicado'] },
-]
 
 // Formata um numero com pontos: 30000 -> "30.000".
 function formatKz(valor) {
@@ -142,6 +142,43 @@ function DashboardPreview() {
 
 export default function Page() {
   const [anual, setAnual] = useState(false)
+  const [planosLanding, setPlanosLanding] = useState(null)
+
+  // Os planos vem do painel de suporte (base de dados), sem lista fixa no
+  // codigo. Se a API falhar, a pagina mostra uma mensagem de erro.
+  useEffect(() => {
+    var ativo = true
+    function pedir(url) {
+      return fetch(url, { cache: 'no-store' }).then(function (r) {
+        return r.ok ? r.json() : null
+      })
+    }
+    // 1.o tenta a API direta; se falhar, usa o proxy do proprio site (/api/publico).
+    pedir(API_URL + '/api/publico/planos')
+      .then(function (data) {
+        if (data && Array.isArray(data.dados) && data.dados.length > 0) return data
+        return pedir('/api/publico/planos')
+      })
+      .catch(function () { return pedir('/api/publico/planos') })
+      .then(function (data) {
+        if (!ativo) return
+        var dados = data && Array.isArray(data.dados) ? data.dados : []
+        var lista = dados.map(function (p) {
+          return {
+            name: p.nome,
+            preco: Number(p.preco_mensal) || 0,
+            eyebrow: p.subtitulo || '',
+            text: p.descricao || '',
+            features: Array.isArray(p.funcionalidades) ? p.funcionalidades : [],
+            popular: !!p.destaque,
+          }
+        })
+        setPlanosLanding(lista)
+      })
+      .catch(function () { if (ativo) setPlanosLanding([]) })
+    return function () { ativo = false }
+  }, [])
+
   return (
     <div className="landing-page">
       <a className="skip-link" href="#inicio">Saltar para o conteúdo</a>
@@ -274,32 +311,38 @@ export default function Page() {
               <button type="button" className={anual ? '' : 'active'} aria-pressed={!anual} onClick={() => setAnual(false)}>Mês</button>
               <button type="button" className={anual ? 'active' : ''} aria-pressed={anual} onClick={() => setAnual(true)}>Ano <span>-{Math.round(descontoAnual * 100)}%</span></button>
             </div>
-            <div className="plan-grid">{plans.map((plan) => (
-              <article className={`plan-card ${plan.popular ? 'plan-featured' : ''}`} data-reveal="up" key={plan.name}>
-                {plan.popular && <span className="plan-ribbon">MAIS ABRANGENTE</span>}
-                <span className="plan-eyebrow">{plan.eyebrow}</span>
-                <h3>{plan.name}</h3>
-                <p className="plan-description">{plan.text}</p>
-                <div className="plan-price">
-                  {plan.preco ? (
-                    <>
-                      <strong>{formatKz(anual ? Math.round(plan.preco * 12 * (1 - descontoAnual)) : plan.preco)}<small>/{anual ? 'ano' : 'mês'}</small></strong>
-                      <span className="plan-annual">
-                        {anual
-                          ? `Poupa ${formatKz(Math.round(plan.preco * 12 * descontoAnual))} por ano`
-                          : `Pague ao ano e poupe ${Math.round(descontoAnual * 100)}%`}
-                      </span>
-                    </>
-                  ) : (
-                    <strong>Proposta à medida</strong>
-                  )}
-                </div>
-                <div className="plan-divider"/>
-                <span className="plan-includes">O que inclui</span>
-                <ul>{plan.features.map((feature) => <li key={feature}><Check size={15}/>{feature}</li>)}</ul>
-                <a className={`button ${plan.popular ? 'button-primary' : 'button-secondary'} plan-button`} href="#contacto">Falar com a equipa <ArrowRight size={15}/></a>
-              </article>
-            ))}</div>
+            {planosLanding === null ? (
+              <p className="plans-status">A carregar planos...</p>
+            ) : planosLanding.length === 0 ? (
+              <p className="plans-status">Não foi possível carregar os planos agora. Fale com a equipa para conhecer os planos disponíveis.</p>
+            ) : (
+              <div className="plan-grid">{planosLanding.map((plan) => (
+                <article className={`plan-card ${plan.popular ? 'plan-featured' : ''}`} key={plan.name}>
+                  {plan.popular && <span className="plan-ribbon">MAIS ABRANGENTE</span>}
+                  <span className="plan-eyebrow">{plan.eyebrow}</span>
+                  <h3>{plan.name}</h3>
+                  <p className="plan-description">{plan.text}</p>
+                  <div className="plan-price">
+                    {plan.preco ? (
+                      <>
+                        <strong>{formatKz(anual ? Math.round(plan.preco * 12 * (1 - descontoAnual)) : plan.preco)}<small>/{anual ? 'ano' : 'mês'}</small></strong>
+                        <span className="plan-annual">
+                          {anual
+                            ? `Poupa ${formatKz(Math.round(plan.preco * 12 * descontoAnual))} por ano`
+                            : `Pague ao ano e poupe ${Math.round(descontoAnual * 100)}%`}
+                        </span>
+                      </>
+                    ) : (
+                      <strong>Proposta à medida</strong>
+                    )}
+                  </div>
+                  <div className="plan-divider"/>
+                  <span className="plan-includes">O que inclui</span>
+                  <ul>{(plan.features || []).map((feature) => <li key={feature}><Check size={15}/>{feature}</li>)}</ul>
+                  <a className={`button ${plan.popular ? 'button-primary' : 'button-secondary'} plan-button`} href="#contacto">Falar com a equipa <ArrowRight size={15}/></a>
+                </article>
+              ))}</div>
+            )}
           </div>
         </section>
 
@@ -325,6 +368,12 @@ export default function Page() {
               <h2>Vamos falar sobre a sua organização?</h2>
               <p>Conte-nos um pouco sobre a sua empresa. A nossa equipa entrará em contacto para perceber o que precisa e apresentar uma demonstração relevante.</p>
               <div className="contact-points"><span><CheckCircle2 size={16}/> Sem compromisso</span><span><CheckCircle2 size={16}/> Uma conversa à medida</span></div>
+              <ul className="contact-details">
+                <li><Mail size={17}/><div><small>E-mail</small><a href="mailto:comercial@kamatambu.com">comercial@kamatambu.com</a></div></li>
+                <li><Phone size={17}/><div><small>Telefone</small><a href="tel:+244936192668">+244 936 192 668</a></div></li>
+                <li><MapPin size={17}/><div><small>Escritório</small><span>Luanda, Angola</span></div></li>
+                <li><Clock size={17}/><div><small>Horário</small><span>Segunda a sexta, 8h às 17h</span></div></li>
+              </ul>
               <div className="contact-note"><div className="note-avatar">SG</div><p><strong>Equipa SGHR</strong><small>Respondemos com atenção e contexto.</small></p></div>
             </div>
             <div className="contact-form-wrap" data-reveal="right" data-reveal-delay="1"><ContactForm/></div>

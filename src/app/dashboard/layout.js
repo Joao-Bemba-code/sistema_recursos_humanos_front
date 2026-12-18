@@ -12,6 +12,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 
 var ROTAS_MODULOS = {
   "/dashboard/portal": "portal",
+  "/dashboard/comunicados": "comunicados",
   "/dashboard/minhas-formacoes": "minhas_formacoes",
   "/dashboard/colaboradores": "colaboradores",
   "/dashboard/documentos": "documentos_colaborador",
@@ -65,7 +66,7 @@ export default function DashboardLayout({ children }) {
   }, [auth, router]);
 
   useEffect(() => {
-    if (auth && !auth.loading && auth.isAuthenticated && auth.utilizador) {
+    if (auth && !auth.loading && auth.isAuthenticated && auth.sessaoValida && auth.utilizador) {
       const modulo = moduloDaRota(pathname);
       if (modulo !== null && !moduloVisivelPara(modulo, auth)) {
         const destino = auth.hasPermission("portal", "read") ? "/dashboard/portal" : "/dashboard";
@@ -77,7 +78,7 @@ export default function DashboardLayout({ children }) {
   // Conta da plataforma: tem area e login proprios, fora do dashboard.
   const superAdmin = !!(auth && auth.utilizador && auth.utilizador.super_admin);
   useEffect(() => {
-    if (!auth || auth.loading || !auth.isAuthenticated || !auth.utilizador) return;
+    if (!auth || auth.loading || !auth.isAuthenticated || !auth.sessaoValida || !auth.utilizador) return;
     if (superAdmin) {
       router.replace("/plataforma");
     }
@@ -96,6 +97,19 @@ export default function DashboardLayout({ children }) {
 
   if (auth && !auth.isAuthenticated) {
     return null;
+  }
+
+  // A sessao so e confiavel depois de validada pela API. A conta da
+  // plataforma (super-admin) nao pode usar o dashboard nem por instantes.
+  if (!auth || !auth.sessaoValida || superAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-outline-variant border-t-primary rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-on-surface-variant">A redirecionar...</p>
+        </div>
+      </div>
+    );
   }
 
   const rotaBloqueada = (() => {
@@ -136,7 +150,7 @@ export default function DashboardLayout({ children }) {
           <div className="flex flex-wrap justify-center md:justify-end items-center gap-x-6 gap-y-2 md:gap-8 text-center md:text-right">
             <Link href="/termos" className="text-[13px] font-medium text-on-surface-variant/80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:text-primary transition-colors">Termos e Condições</Link>
             <Link href="/privacidade" className="text-[13px] font-medium text-on-surface-variant/80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:text-primary transition-colors">Política de Dados</Link>
-            <Link href="/dashboard/mensagens" className="text-[13px] font-medium text-on-surface-variant/80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:text-primary transition-colors">Canal de Suporte</Link>
+            <Link href="/dashboard/mensagens" className="text-[13px] font-medium text-on-surface-variant/80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:text-primary transition-colors">Suporte</Link>
           </div>
         </div>
       </footer>

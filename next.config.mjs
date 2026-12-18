@@ -10,6 +10,10 @@ const nextConfig = {
         source: "/uploads/:path*",
         destination: apiUrl + "/uploads/:path*",
       },
+      {
+        source: "/api/publico/:path*",
+        destination: apiUrl + "/api/publico/:path*",
+      },
     ];
   },
   async headers() {

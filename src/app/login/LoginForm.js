@@ -101,12 +101,13 @@ export default function LoginForm() {
               <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-lg font-extrabold italic text-white">s</span>
               <span className="text-base font-extrabold tracking-tight text-on-surface">SGHR</span>
             </div>
-            <Link href="/" className="ml-auto inline-flex items-center gap-2 text-[12px] font-semibold text-on-surface-variant transition-colors hover:text-primary">
+            <Link href="/" className="ml-auto inline-flex items-center gap-2 text-[12px] font-semibold text-on-surface-variant transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded">
               <ArrowLeft size={15} /> Voltar ao início
             </Link>
           </div>
 
           <div className="mb-8">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary/80 lg:hidden">Sistema de Gestão de Recursos Humanos</p>
             <h2 className="text-[28px] font-bold tracking-tight text-on-surface">Iniciar sessão</h2>
             <p className="mt-1.5 text-[14px] text-on-surface-variant/80">Insira as suas credenciais para aceder ao sistema.</p>
           </div>
@@ -117,7 +118,7 @@ export default function LoginForm() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
             <div className="space-y-1.5">
               <label htmlFor="email" className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant/70">Email</label>
               <div className="relative">
@@ -129,8 +130,9 @@ export default function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="username"
+                  spellCheck={false}
                   placeholder="nome@empresa.co.ao"
-                  className="h-12 w-full rounded-xl border border-outline-variant/60 bg-surface pl-11 pr-4 text-[14px] text-on-surface transition-all placeholder:text-outline/70 focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  className="h-12 w-full rounded-xl border border-outline-variant/60 bg-surface pl-11 pr-4 text-[14px] text-on-surface transition-all placeholder:text-outline/70 focus:border-primary focus:ring-2 focus:ring-primary/15 focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -146,14 +148,15 @@ export default function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="current-password"
-                  placeholder="••••••••"
-                  className="h-12 w-full rounded-xl border border-outline-variant/60 bg-surface pl-11 pr-12 text-[14px] text-on-surface transition-all placeholder:text-outline/70 focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  placeholder="Introduza a palavra-passe"
+                  className="h-12 w-full rounded-xl border border-outline-variant/60 bg-surface pl-11 pr-12 text-[14px] text-on-surface transition-all placeholder:text-outline/70 focus:border-primary focus:ring-2 focus:ring-primary/15 focus-visible:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setMostrarPalavraPasse(!mostrarPalavraPasse)}
                   aria-label={mostrarPalavraPasse ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-outline transition-colors hover:text-primary"
+                  aria-pressed={mostrarPalavraPasse}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-outline transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   {mostrarPalavraPasse ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -163,17 +166,17 @@ export default function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-[14px] font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#001b66] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none"
+              className="mt-2 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-[14px] font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#001b66] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
             >
               {loading ? (
                 <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" />
                   A entrar...
                 </>
               ) : (
                 <>
                   Aceder à plataforma
-                  <ArrowRight size={17} />
+                  <ArrowRight size={17} aria-hidden="true" />
                 </>
               )}
             </button>

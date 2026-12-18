@@ -36,9 +36,25 @@ export function ContactForm() {
       }
       router.push('/obrigado')
     } catch (e) {
-      setErro(e.message || 'Não foi possível enviar o pedido. Tente novamente.')
+      setErro(mensagemErro(e))
       setEnviando(false)
     }
+  }
+
+  // Traduz erros tecnicos em mensagens uteis para quem preenche o formulario.
+  // Nunca mostrar "Rota nao encontrada" ou "Failed to fetch" ao utilizador.
+  function mensagemErro(e) {
+    const texto = String((e && e.message) || '').toLowerCase()
+    if (texto.includes('rota não encontrada') || texto.includes('rota nao encontrada') || texto.includes('404')) {
+      return 'O serviço de pedidos está temporariamente indisponível. Tente novamente dentro de minutos ou envie-nos um e-mail para comercial@kamatambu.com.'
+    }
+    if (texto.includes('conexão') || texto.includes('conexao') || texto.includes('fetch')) {
+      return 'Não foi possível ligar ao servidor. Verifique a sua ligação à internet e tente novamente.'
+    }
+    if (texto.includes('demasiados pedidos') || texto.includes('429')) {
+      return 'Enviou vários pedidos recentemente. Aguarde alguns minutos antes de tentar de novo.'
+    }
+    return (e && e.message) || 'Não foi possível enviar o pedido. Tente novamente.'
   }
 
   return (

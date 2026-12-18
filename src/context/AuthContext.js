@@ -25,10 +25,46 @@ export function AuthProvider({ children }) {
   const [utilizador, setUtilizador] = useState(sessaoInicial.utilizador);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(sessaoInicial.autenticado);
+  // So verdadeiro depois de o perfil ser confirmado pela API. Evita que um
+  // localStorage alterado (ou uma conta desactivada) liberte interfaces
+  // protegidas apenas com base no que o browser guardou.
+  const [sessaoValida, setSessaoValida] = useState(false);
 
   useEffect(() => {
-    Promise.resolve().then(function () { setLoading(false); });
-  }, []);
+    if (!isAuthenticated) {
+      setSessaoValida(false);
+      setLoading(false);
+      return;
+    }
+
+    var ativo = true;
+    api.get("/auth/profile")
+      .then(function (response) {
+        if (!ativo) return;
+        var user = response && response.utilizador ? response.utilizador : null;
+        if (!user) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("utilizador");
+          setUtilizador(null);
+          setIsAuthenticated(false);
+          setSessaoValida(false);
+          return;
+        }
+        setUtilizador(user);
+        localStorage.setItem("utilizador", JSON.stringify(user));
+        setSessaoValida(true);
+      })
+      .catch(function () {
+        if (!ativo) return;
+        // 401 ja e tratado em api.js (limpa a sessao e redireciona).
+        setSessaoValida(false);
+      })
+      .finally(function () {
+        if (ativo) setLoading(false);
+      });
+
+    return function () { ativo = false; };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -53,6 +89,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem("utilizador", JSON.stringify(response.utilizador));
     setUtilizador(response.utilizador);
     setIsAuthenticated(true);
+    setSessaoValida(true);
     return response;
   }, []);
 
@@ -64,6 +101,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem("utilizador", JSON.stringify(response.utilizador));
     setUtilizador(response.utilizador);
     setIsAuthenticated(true);
+    setSessaoValida(true);
     return response;
   }, []);
 
@@ -72,6 +110,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem("utilizador");
     setUtilizador(null);
     setIsAuthenticated(false);
+    setSessaoValida(false);
   }, []);
 
   const updateUser = useCallback((user) => {
@@ -123,6 +162,7 @@ export function AuthProvider({ children }) {
     utilizador,
     loading,
     isAuthenticated,
+    sessaoValida,
     login,
     loginPlataforma,
     logout,
