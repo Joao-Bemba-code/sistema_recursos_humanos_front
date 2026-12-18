@@ -36,6 +36,7 @@ export default function ContratosPage() {
   const [contratoView, setContratoView] = useState(null);
   const [modeloContrato, setModeloContrato] = useState({ url: "", nome: "" });
   const [organizacao, setOrganizacao] = useState(null);
+  const [escalas, setEscalas] = useState([]);
 
   const carregar = async (page = 1) => {
     setLoading(true);
@@ -61,7 +62,15 @@ export default function ContratosPage() {
     } catch (e) { /* ignore */ }
   };
 
-  useEffect(() => { Promise.resolve().then(function () { carregarColaboradores(); }); }, []);
+  // Escala semanal de cada colaborador: usada no horario do contrato em PDF.
+  const carregarEscalas = async () => {
+    try {
+      const data = await api.get("/api/escalas");
+      setEscalas((data && data.dados) || []);
+    } catch (e) { /* ignore */ }
+  };
+
+  useEffect(() => { Promise.resolve().then(function () { carregarColaboradores(); carregarEscalas(); }); }, []);
   useEffect(() => {
     Promise.resolve().then(async function () {
       try {
@@ -174,7 +183,9 @@ export default function ContratosPage() {
 
   const gerarContratoPdf = async (contrato) => {
     try {
-      const blob = construirContratoPdf(contrato, organizacao);
+      var colabId = contrato.colaborador_id || (contrato.colaborador && contrato.colaborador.id);
+      var reg = escalas.find(function (e) { return e.colaborador_id === colabId; });
+      const blob = construirContratoPdf(contrato, organizacao, reg ? reg.dias : null);
       var url = URL.createObjectURL(blob);
       var link = document.createElement("a");
       link.href = url;

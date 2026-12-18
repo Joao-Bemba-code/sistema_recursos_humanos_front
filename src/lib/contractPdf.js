@@ -158,6 +158,122 @@ function linhaSubsidio(rotulo, valor) {
   return rotulo + ": _____________________,00 Kz (________________________________________ Kwanzas);";
 }
 
+// Horario do contrato lido da escala semanal do colaborador (dias da API
+// /api/escalas: 0=domingo ... 6=sabado). Sem escala, usa o horario padrao da
+// empresa: segunda a sexta, 08h00 as 16h00.
+var DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+var ORDEM_SEMANA = [1, 2, 3, 4, 5, 6, 0];
+
+function escalaPadrao() {
+  return [1, 2, 3, 4, 5].map(function (d) {
+    return { dia_semana: d, hora_entrada: "08:00", hora_saida: "16:00", tem_almoco: true };
+  });
+}
+
+function horaCurta(v) {
+  if (!v) return "";
+  return String(v).slice(0, 5);
+}
+
+function horaFmt(v) {
+  var h = horaCurta(v);
+  if (!/^\d{2}:\d{2}$/.test(h)) return h;
+  return h.slice(0, 2) + "h" + h.slice(3, 5);
+}
+
+function paraMinutos(v) {
+  var h = horaCurta(v);
+  if (!/^\d{2}:\d{2}$/.test(h)) return null;
+  var p = h.split(":");
+  return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+}
+
+function minutosTrabalhados(d) {
+  var ini = paraMinutos(d.hora_entrada);
+  var fim = paraMinutos(d.hora_saida);
+  if (ini === null || fim === null) return 0;
+  var duracao = Number(d.duracao_dias) || 0;
+  var total = fim - ini;
+  if (duracao > 0) total += duracao * 1440;
+  else if (total <= 0) total += 1440;
+  return total;
+}
+
+function juntarPartes(partes) {
+  if (partes.length <= 1) return partes.join("");
+  return partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1];
+}
+
+function descreverDias(nums) {
+  var ordenados = ORDEM_SEMANA.filter(function (d) { return nums.indexOf(d) !== -1; });
+  var partes = [];
+  var i = 0;
+  while (i < ordenados.length) {
+    var bloco = [ordenados[i]];
+    while (i + 1 < ordenados.length && ORDEM_SEMANA.indexOf(ordenados[i + 1]) === ORDEM_SEMANA.indexOf(ordenados[i]) + 1) {
+      i++;
+      bloco.push(ordenados[i]);
+    }
+    var a = bloco[0];
+    var b = bloco[bloco.length - 1];
+    if (bloco.length === 1) {
+      partes.push((a >= 1 && a <= 5 ? "à " : "ao ") + DIAS_SEMANA[a]);
+    } else {
+      partes.push("de " + DIAS_SEMANA[a].replace("-feira", "") + " a " + (b >= 1 && b <= 5 ? DIAS_SEMANA[b] : DIAS_SEMANA[b].replace("-feira", "")));
+    }
+    i++;
+  }
+  return juntarPartes(partes);
+}
+
+function horarioDaEscala(dias) {
+  if (!Array.isArray(dias) || !dias.length) return null;
+  var grupos = [];
+  var porChave = {};
+  var temAlmoco = false;
+  var totalMin = 0;
+  dias.forEach(function (d) {
+    if (!d) return;
+    var dia = Number(d.dia_semana);
+    if (isNaN(dia) || dia < 0 || dia > 6) return;
+    var entrada = horaCurta(d.hora_entrada);
+    var saida = horaCurta(d.hora_saida);
+    if (!entrada || !saida) return;
+    var duracao = Number(d.duracao_dias) || 0;
+    if (d.tem_almoco !== false) temAlmoco = true;
+    totalMin += minutosTrabalhados(d);
+    var chave = entrada + "-" + saida + "-" + duracao;
+    if (!porChave[chave]) {
+      porChave[chave] = { entrada: entrada, saida: saida, duracao: duracao, dias: [] };
+      grupos.push(porChave[chave]);
+    }
+    porChave[chave].dias.push(dia);
+  });
+  if (!grupos.length) return null;
+  var frases = grupos.map(function (g) {
+    var txt = descreverDias(g.dias) + ", das " + horaFmt(g.entrada) + " às " + horaFmt(g.saida);
+    if (g.duracao > 0) txt += ", em turno de " + g.duracao + " dias";
+    return txt;
+  });
+  var horas = totalMin / 60;
+  var horasTexto = Math.round(horas) === horas
+    ? numeroPorExtenso(Math.round(horas)) + " horas semanais"
+    : String(horas.toFixed(1)).replace(".", ",") + " horas semanais";
+  return { jornada: juntarPartes(frases), horas: horasTexto, temAlmoco: temAlmoco };
+}
+
+function textoHorario(ctx, estilo) {
+  var h = horarioDaEscala(ctx.escala) || horarioDaEscala(escalaPadrao());
+  var almoco = h.temAlmoco;
+  if (estilo === "estagio") {
+    return h.jornada + (almoco ? " (com 1 hora de intervalo para refeição)" : "") + ", registando diariamente a sua presença no sistema KAMR.H 1.0";
+  }
+  if (estilo === "indeterminado") {
+    return "de " + h.horas + " (" + h.jornada + (almoco ? ", com 1 hora de intervalo" : "") + "), sendo obrigatório o registo diário no sistema KAMGEST 1.0";
+  }
+  return "de " + h.horas + ", distribuídas " + h.jornada + (almoco ? " (com 1 hora de intervalo para descanso/refeição)" : "") + ", com registo obrigatório no sistema biométrico/digital KAMGEST 1.0";
+}
+
 function dadosTrabalhador(ctx, comEmissao) {
   var col = ctx.col || {};
   var partes = [
@@ -180,8 +296,7 @@ function modeloDeterminado(ctx) {
   var local = c.local_trabalho
     ? "em " + c.local_trabalho
     : "nas instalações do " + ctx.emp.grupo + " em " + ctx.emp.local;
-  var horario = c.horario_trabalho ||
-    "de 44 (quarenta e quatro) horas semanais, distribuídas de segunda a sexta-feira das 08h00 às 17h00 (com 1 hora de intervalo para descanso/refeição) e aos sábados das 09h00 às 12h00, com registo obrigatório no sistema biométrico/digital KAMGEST 1.0";
+  var horario = c.horario_trabalho || textoHorario(ctx, "determinado");
 
   return {
     titulo: c.tipo === "Temporario"
@@ -229,8 +344,7 @@ function modeloIndeterminado(ctx) {
   var local = c.local_trabalho
     ? "em " + c.local_trabalho
     : "na sede do " + ctx.emp.grupo + " em " + ctx.emp.local;
-  var horario = c.horario_trabalho ||
-    "de 44 (quarenta e quatro) horas semanais (segunda a sexta-feira das 08h00 às 17h00, com 1 hora de intervalo, e sábados das 09h00 às 12h00), sendo obrigatório o registo diário no sistema KAMGEST 1.0";
+  var horario = c.horario_trabalho || textoHorario(ctx, "indeterminado");
 
   return {
     titulo: "CONTRATO DE TRABALHO POR TEMPO INDETERMINADO",
@@ -277,8 +391,7 @@ function modeloEstagio(ctx) {
   var local = c.local_trabalho
     ? "junto da Unidade Orgânica " + c.local_trabalho
     : "junto da Unidade Orgânica ________________________";
-  var horario = c.horario_trabalho ||
-    "de segunda a sexta-feira das 08h00 às 17h00 (com 1 hora de intervalo para refeição), registando diariamente a sua presença no sistema KAMR.H 1.0";
+  var horario = c.horario_trabalho || textoHorario(ctx, "estagio");
 
   return {
     titulo: "MINUTA 03 — ACORDO DE ESTÁGIO PROFISSIONAL / INTEGRAÇÃO",
@@ -346,7 +459,7 @@ function modeloPrestacao(ctx) {
   };
 }
 
-function montarModelo(contrato, organizacao) {
+function montarModelo(contrato, organizacao, escala) {
   var emp = dadosEmpregador(organizacao);
   var tipo = String(contrato.tipo || "Indeterminado").toLowerCase();
 
@@ -354,6 +467,7 @@ function montarModelo(contrato, organizacao) {
     contrato: contrato,
     col: contrato.colaborador || {},
     emp: emp,
+    escala: escala || null,
     salario: formatarMoeda(contrato.salario_base, contrato.moeda || "AOA"),
     subAlim: formatarMoeda(contrato.subsidio_alimentacao, contrato.moeda || "AOA"),
     subTrans: formatarMoeda(contrato.subsidio_transporte, contrato.moeda || "AOA"),
@@ -418,8 +532,8 @@ function criarEscritor(doc) {
   return { paragrafo: paragrafo, garantir: garantir, novaPagina: novaPagina, estado: estado };
 }
 
-export function construirContratoPdf(contrato, organizacao) {
-  var dados = montarModelo(contrato, organizacao);
+export function construirContratoPdf(contrato, organizacao, escala) {
+  var dados = montarModelo(contrato, organizacao, escala);
   var emp = dados.emp;
   var modelo = dados.modelo;
 
