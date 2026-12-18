@@ -21,7 +21,7 @@ export const metadata = {
     siteName: "SGHR",
     title: "SGHR - Sistema de Gestão de Recursos Humanos",
     description: "Pedidos, férias, assiduidade, formação e documentos num só sistema.",
-    images: [{ url: "/images/sghr-dashboard-real.png", width: 1200, height: 675, alt: "Painel do SGHR" }],
+    images: [{ url: "/images/sghr-dashboard-real.png", width: 1039, height: 657, alt: "Painel do SGHR" }],
   },
   twitter: {
     card: "summary_large_image",

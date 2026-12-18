@@ -383,7 +383,14 @@ export default function Page() {
         <footer className="site-footer">
           <div className="section-wrap footer-main">
             <a className="brand footer-brand" href="#inicio"><span className="brand-mark">s</span><span className="brand-text"><strong>SGHR</strong><small>Sistema de Gestão de Recursos Humanos</small></span></a>
-            <p>Sistema de Gestão de Recursos Humanos.<br/>Uma plataforma para toda a organização.</p>
+            <div className="footer-info">
+              <p>Sistema de Gestão de Recursos Humanos.<br/>Uma plataforma para toda a organização.</p>
+              <div className="footer-contact">
+                <a href="mailto:comercial@kamatambu.com"><Mail size={13}/>comercial@kamatambu.com</a>
+                <a href="tel:+244936192668"><Phone size={13}/>+244 936 192 668</a>
+                <span><MapPin size={13}/>Luanda, Angola</span>
+              </div>
+            </div>
             <div className="footer-links">
               <a href="#modulos">Módulos</a><a href="#beneficios">Benefícios</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#contacto">Contacto</a>
             </div>
@@ -396,6 +403,15 @@ export default function Page() {
           </div>
         </footer>
       </main>
+      <a
+        className="whatsapp-float"
+        href="https://wa.me/244936192668?text=Ol%C3%A1%2C%20gostaria%20de%20saber%20mais%20sobre%20o%20SGHR."
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Falar com a equipa SGHR no WhatsApp"
+      >
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16.04 3C8.87 3 3.04 8.82 3.04 16c0 2.3.6 4.45 1.65 6.32L3 29l6.87-1.8A12.9 12.9 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3Zm0 23.65c-2.05 0-3.96-.6-5.57-1.63l-.4-.24-4.08 1.07 1.09-3.98-.26-.41A10.58 10.58 0 0 1 5.4 16c0-5.87 4.77-10.64 10.64-10.64 5.86 0 10.62 4.77 10.62 10.64 0 5.87-4.76 10.65-10.62 10.65Zm5.84-7.97c-.32-.16-1.9-.94-2.2-1.04-.29-.11-.5-.16-.72.16-.21.32-.82 1.04-1.01 1.25-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.15.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.11 1.09-1.11 2.66s1.14 3.08 1.3 3.3c.16.21 2.24 3.42 5.43 4.8.76.33 1.35.52 1.81.67.76.24 1.45.21 2 .13.61-.09 1.9-.78 2.17-1.53.27-.75.27-1.39.19-1.53-.08-.13-.29-.21-.61-.37Z"/></svg>
+      </a>
     </div>
   )
 }

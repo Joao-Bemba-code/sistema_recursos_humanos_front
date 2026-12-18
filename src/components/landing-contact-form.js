@@ -82,7 +82,7 @@ export function ContactForm() {
       <div className="form-row">
         <label htmlFor="contact-email">
           E-mail profissional
-          <input id="contact-email" name="email" type="email" placeholder="nome@empresa.pt" autoComplete="email" required maxLength={200} />
+          <input id="contact-email" name="email" type="email" placeholder="nome@empresa.co.ao" autoComplete="email" required maxLength={200} />
         </label>
         <label htmlFor="contact-phone">
           Telefone <span className="form-optional">(opcional)</span>

@@ -390,7 +390,14 @@
 .landing-page .site-footer { background: white; }
 .landing-page .footer-main { min-height: 156px; display: grid; grid-template-columns: 1fr 1.2fr 2fr auto; gap: 32px; align-items: center; }
 .landing-page .footer-brand { align-self: center; }
-.landing-page .footer-main > p { color: var(--muted); font-size: 10px; line-height: 1.8; }
+.landing-page .footer-info { display: flex; flex-direction: column; gap: 10px; }
+.landing-page .footer-main > p, .landing-page .footer-info > p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.8; }
+.landing-page .footer-contact { display: flex; flex-wrap: wrap; gap: 5px 16px; color: var(--muted); font-size: 10px; }
+.landing-page .footer-contact a, .landing-page .footer-contact span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.landing-page .footer-contact a:hover { color: var(--primary); }
+.landing-page .whatsapp-float { position: fixed; right: 22px; bottom: 22px; z-index: 60; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; color: white; background: #25d366; box-shadow: 0 10px 26px rgb(0 0 0 / 22%); transition: transform .18s, box-shadow .18s; }
+.landing-page .whatsapp-float:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgb(0 0 0 / 28%); }
+.landing-page .whatsapp-float:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .landing-page .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; }
 .landing-page .footer-links a, .landing-page .footer-bottom { color: var(--muted); font-size: 10px; }
 .landing-page .footer-links a:hover, .landing-page .footer-bottom a:hover { color: var(--primary); }
@@ -520,7 +527,9 @@
   .landing-page .contact-note { margin-top: 26px; }
   .landing-page .contact-form-wrap { padding: 22px 18px; }
   .landing-page .footer-main { grid-template-columns: 1fr 1fr; gap: 13px; padding-top: 26px; padding-bottom: 22px; }
-  .landing-page .footer-main > p { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
+  .landing-page .footer-info { grid-column: 2; grid-row: 1; align-items: flex-end; text-align: right; }
+  .landing-page .footer-contact { justify-content: flex-end; }
+  .landing-page .whatsapp-float { right: 14px; bottom: 14px; width: 50px; height: 50px; }
   .landing-page .footer-links { grid-column: 1/-1; justify-content: flex-start; gap: 16px; padding-top: 10px; }
   .landing-page .footer-cta { grid-column: 1/-1; justify-self: start; margin-top: 0; }
   .landing-page .footer-bottom { min-height: 60px; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; }
