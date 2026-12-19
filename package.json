@@ -27,7 +27,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^1.25.0",
-    "next": "16.4.6",
+    "next": "^16.5.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "^7.83.0",
@@ -45,7 +45,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4"
   }
 }

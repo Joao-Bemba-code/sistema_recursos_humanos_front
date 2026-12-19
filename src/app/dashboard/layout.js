@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { moduloVisivelPara } from "@/lib/constants";
 import TopNavBar from "@/components/layout/TopNavBar";
 import PushNotificationManager from "@/components/PushNotificationManager";
+import AlterarSenhaObrigatoria from "@/components/layout/AlterarSenhaObrigatoria";
 import PageTransition from "@/components/ui/PageTransition";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -110,6 +111,11 @@ export default function DashboardLayout({ children }) {
         </div>
       </div>
     );
+  }
+
+  // Conta com palavra-passe temporaria: tem de a trocar antes de usar o painel.
+  if (auth.utilizador && auth.utilizador.must_change_password) {
+    return <AlterarSenhaObrigatoria />;
   }
 
   const rotaBloqueada = (() => {
