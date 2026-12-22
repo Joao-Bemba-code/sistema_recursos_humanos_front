@@ -240,6 +240,9 @@ export default function RelatoriosPage() {
       return [
         c.numero_colaborador || "—",
         c.nome_completo || "—",
+        c.nif || "—",
+        c.bi || "—",
+        c.funcao || "—",
         tipoColLabel(c.tipo_colaborador),
         c.estado || "—",
         c.data_admissao ? helpers.formatDate(c.data_admissao) : "—",
@@ -248,17 +251,20 @@ export default function RelatoriosPage() {
 
     autoTable(doc, {
       startY: r.headerY + 14,
-      head: [["Número", "Nome Completo", "Tipo", "Estado", "Admissão"]],
+      head: [["Número", "Nome Completo", "NIF", "BI", "Função", "Tipo", "Estado", "Admissão"]],
       body: rows,
-      styles: { fontSize: 8, cellPadding: 3, lineWidth: 0 },
+      styles: { fontSize: 7, cellPadding: 2.5, lineWidth: 0 },
       headStyles: { fillColor: [60, 60, 60], textColor: [255, 255, 255], fontStyle: "bold", lineWidth: 0 },
       alternateRowStyles: { fillColor: [245, 247, 252] },
       columnStyles: {
-        0: { cellWidth: 25 },
-        1: { cellWidth: 60 },
-        2: { cellWidth: 35 },
-        3: { cellWidth: 25 },
-        4: { cellWidth: 30 },
+        0: { cellWidth: 18 },
+        1: { cellWidth: 38 },
+        2: { cellWidth: 20 },
+        3: { cellWidth: 22 },
+        4: { cellWidth: 26 },
+        5: { cellWidth: 20 },
+        6: { cellWidth: 16 },
+        7: { cellWidth: 17 },
       },
     });
 
