@@ -274,6 +274,20 @@ function textoHorario(ctx, estilo) {
   return "de " + h.horas + ", distribuídas " + h.jornada + (almoco ? " (com 1 hora de intervalo para descanso/refeição)" : "") + ", com registo obrigatório no sistema biométrico/digital KAMGEST 1.0";
 }
 
+// Unidade Organica do contrato: usa o local de trabalho do contrato e, quando
+// este esta vazio, a unidade/departamento do colaborador.
+function unidadeOrganica(ctx) {
+  var c = ctx.contrato || {};
+  var col = ctx.col || {};
+  if (c.local_trabalho) return c.local_trabalho;
+  var u = col.unidade;
+  if (u && typeof u === "object" && u.nome) return u.nome;
+  if (typeof u === "string" && u) return u;
+  var dep = col.departamento;
+  if (dep && typeof dep === "object" && dep.nome) return dep.nome;
+  return col.unidade_negocio || "";
+}
+
 function dadosTrabalhador(ctx, comEmissao) {
   var col = ctx.col || {};
   var partes = [
@@ -293,8 +307,9 @@ function modeloDeterminado(ctx) {
   var meses = mesesEntre(c.data_inicio, c.data_fim);
   var prazo = meses ? numeroPorExtenso(meses) : "______ (__________)";
   var dias = Number(c.periodo_experimentacao) || 30;
-  var local = c.local_trabalho
-    ? "em " + c.local_trabalho
+  var unidade = unidadeOrganica(ctx);
+  var local = unidade
+    ? "em " + unidade
     : "nas instalações do " + ctx.emp.grupo + " em " + ctx.emp.local;
   var horario = c.horario_trabalho || textoHorario(ctx, "determinado");
 
@@ -310,7 +325,7 @@ function modeloDeterminado(ctx) {
       "É livremente e de boa-fé celebrado o presente Contrato de Trabalho por Tempo Determinado, ao abrigo da Lei Geral do Trabalho (Lei n.º 12/23, de 27 de dezembro), que se rege pelas cláusulas seguintes:",
       "",
       "CLÁUSULA PRIMEIRA (Objeto e Categoria Profissional)",
-      "1. O EMPREGADOR admite ao seu serviço o(a) TRABALHADOR(A) para exercer as funções correspondentes à categoria profissional de " + texto(c.funcao, "____________________________________________") + ", integrado(a) na Unidade Orgânica " + texto(c.local_trabalho, "________________________") + " (Cód. Colaborador: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), conforme o respetivo Termo Individual de Descrição de Funções anexo.",
+      "1. O EMPREGADOR admite ao seu serviço o(a) TRABALHADOR(A) para exercer as funções correspondentes à categoria profissional de " + texto(c.funcao, "____________________________________________") + ", integrado(a) na Unidade Orgânica " + texto(unidadeOrganica(ctx), "________________________") + " (Cód. Colaborador: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), conforme o respetivo Termo Individual de Descrição de Funções anexo.",
       "",
       "CLÁUSULA SEGUNDA (Duração, Motivo Justificativo e Período Experimental)",
       "1. O presente contrato é celebrado pelo prazo determinado de " + prazo + " meses, com início em " + dataExt(c.data_inicio) + " e termo previsto em " + dataExt(c.data_fim) + ", justificado pela necessidade temporária de serviço / execução de projetos específicos da unidade (Art.º 16.º da LGT).",
@@ -341,8 +356,9 @@ function modeloDeterminado(ctx) {
 function modeloIndeterminado(ctx) {
   var c = ctx.contrato;
   var dias = Number(c.periodo_experimentacao) || 60;
-  var local = c.local_trabalho
-    ? "em " + c.local_trabalho
+  var unidade = unidadeOrganica(ctx);
+  var local = unidade
+    ? "em " + unidade
     : "na sede do " + ctx.emp.grupo + " em " + ctx.emp.local;
   var horario = c.horario_trabalho || textoHorario(ctx, "indeterminado");
 
@@ -356,7 +372,7 @@ function modeloIndeterminado(ctx) {
       "É celebrado o presente Contrato de Trabalho por Tempo Indeterminado, nos termos da Lei Geral do Trabalho (Lei n.º 12/23, de 27 de dezembro), subordinado às cláusulas seguintes:",
       "",
       "CLÁUSULA PRIMEIRA (Admissão, Categoria e Enquadramento)",
-      "1. O EMPREGADOR integra nos seus quadros efetivos o(a) TRABALHADOR(A) para o desempenho das funções inerentes à categoria de " + texto(c.funcao, "____________________________________________") + ", afeto(a) à Unidade Orgânica " + texto(c.local_trabalho, "________________________") + " (Cód. Colaborador: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), com antiguidade reconhecida desde " + dataCurta(c.data_inicio) + ".",
+      "1. O EMPREGADOR integra nos seus quadros efetivos o(a) TRABALHADOR(A) para o desempenho das funções inerentes à categoria de " + texto(c.funcao, "____________________________________________") + ", afeto(a) à Unidade Orgânica " + texto(unidadeOrganica(ctx), "________________________") + " (Cód. Colaborador: COL-" + numeroColaborador(ctx.col.numero_colaborador, "______") + "), com antiguidade reconhecida desde " + dataCurta(c.data_inicio) + ".",
       "",
       "CLÁUSULA SEGUNDA (Vigência e Período Experimental)",
       "1. O presente contrato vigora por tempo indeterminado, produzindo efeitos a partir de " + dataExt(c.data_inicio) + ".",
@@ -388,8 +404,9 @@ function modeloEstagio(ctx) {
   var c = ctx.contrato;
   var meses = mesesEntre(c.data_inicio, c.data_fim);
   var prazo = meses ? numeroPorExtenso(meses) : "______ (__________)";
-  var local = c.local_trabalho
-    ? "junto da Unidade Orgânica " + c.local_trabalho
+  var unidadeEst = unidadeOrganica(ctx);
+  var local = unidadeEst
+    ? "junto da Unidade Orgânica " + unidadeEst
     : "junto da Unidade Orgânica ________________________";
   var horario = c.horario_trabalho || textoHorario(ctx, "estagio");
 

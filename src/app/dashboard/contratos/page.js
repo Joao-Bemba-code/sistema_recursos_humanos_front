@@ -157,7 +157,17 @@ export default function ContratosPage() {
   };
 
   const handleInput = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    var campo = e.target.name;
+    var valor = e.target.value;
+    if (campo === "colaborador_id" && valor && !form.local_trabalho) {
+      var colab = colaboradores.find(function (c) { return String(c.id) === String(valor); });
+      var unidade = colab && ((colab.unidade && colab.unidade.nome) || colab.unidade_negocio || (colab.departamento && colab.departamento.nome));
+      if (unidade) {
+        setForm({ ...form, colaborador_id: valor, local_trabalho: unidade });
+        return;
+      }
+    }
+    setForm({ ...form, [campo]: valor });
   };
 
   const abrirVer = (c) => {
@@ -169,7 +179,7 @@ export default function ContratosPage() {
 
   const descarregarModelo = async () => {
     if (!modeloContrato.url) {
-      alert("Nenhum modelo de contrato foi carregado. Carregue o modelo em Configurações > Organização.");
+      alert("Nenhum modelo de contrato foi carregado. Carregue o modelo em Gestão Documental > Modelo de contrato.");
       return;
     }
     try {
@@ -183,6 +193,18 @@ export default function ContratosPage() {
 
   const gerarContratoPdf = async (contrato) => {
     try {
+      // Com modelo da organizacao, o servidor gera o contrato a partir dele
+      // (DOCX preenchido com os dados) ou devolve o PDF carregado.
+      if (modeloContrato && modeloContrato.url && contrato.id) {
+        var nomeBase = modeloContrato.nome || "contrato.docx";
+        var ponto = nomeBase.lastIndexOf(".");
+        var ext = ponto > 0 ? nomeBase.slice(ponto).toLowerCase() : ".docx";
+        var nomeFicheiro = "contrato_" + (contrato.numero || "colaborador") + ext;
+        try {
+          await api.downloadFile("/api/contratos/" + contrato.id + "/documento", nomeFicheiro, "Erro ao gerar o contrato");
+          return;
+        } catch (e) { /* se falhar, usa o PDF interno abaixo */ }
+      }
       var colabId = contrato.colaborador_id || (contrato.colaborador && contrato.colaborador.id);
       var reg = escalas.find(function (e) { return e.colaborador_id === colabId; });
       const blob = construirContratoPdf(contrato, organizacao, reg ? reg.dias : null);
@@ -458,7 +480,7 @@ export default function ContratosPage() {
                   <input name="periodo_experimentacao" type="number" value={form.periodo_experimentacao || ""} onChange={handleInput} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Local de Trabalho</label>
+                  <label className="text-[11px] font-bold text-on-surface-variant/70 uppercase px-1 block mb-1">Local de Trabalho (Unidade Orgânica)</label>
                   <input name="local_trabalho" value={form.local_trabalho || ""} onChange={handleInput} className="w-full px-3 py-2.5 bg-background border border-outline-variant/50 rounded-lg text-[14px] focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
                 </div>
                 <div className="sm:col-span-2">

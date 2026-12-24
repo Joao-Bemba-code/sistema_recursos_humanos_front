@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import LiveSearchInput from "@/components/ui/LiveSearchInput";
+import ComentariosComunicado from "@/components/comunicados/ComentariosComunicado";
 
 var FORMATAR_TIPO = {
   Geral: { label: "Geral", cor: "badge-primary" },
@@ -811,6 +812,12 @@ export default function ComunicadosPage() {
                   })}
                 </div>
               )}
+
+              <ComentariosComunicado
+                comunicadoId={avisoView.id}
+                podeGerir={canManage}
+                utilizadorId={auth && auth.utilizador ? auth.utilizador.id : null}
+              />
 
               {canManage && (
                 <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/20">

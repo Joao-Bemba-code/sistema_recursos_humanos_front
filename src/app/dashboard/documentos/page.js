@@ -9,6 +9,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import ModelosDocumentais from "@/components/documentos/ModelosDocumentais";
 import EmitidosDocumentais from "@/components/documentos/EmitidosDocumentais";
+import ModeloContrato from "@/components/documentos/ModeloContrato";
 
 var PASTAS = [
   { nome: "Identificação e Admissão", icon: "badge", desc: "BI, NIF, INSS, habilitações, registo criminal, CV" },
@@ -158,6 +159,7 @@ export default function GestaoDocumentalPage() {
                   { k: "alertas", label: "Alertas de validade", icon: "notification_important", count: alertasTodos.length },
                   { k: "estrutura", label: "Pastas padrão", icon: "folder_open", count: PASTAS.length },
                   { k: "modelos", label: "Banco de modelos", icon: "description" },
+                  { k: "contrato", label: "Modelo de contrato", icon: "history_edu" },
                   { k: "emitidos", label: "Emitidos", icon: "task_alt" },
                 ].map(function (v) {
                   var ativo = vista === v.k;
@@ -290,6 +292,8 @@ export default function GestaoDocumentalPage() {
       )}
 
       {vista === "modelos" && <ModelosDocumentais toast={toast} />}
+
+      {vista === "contrato" && <ModeloContrato toast={toast} />}
 
       {vista === "emitidos" && <EmitidosDocumentais toast={toast} />}
 

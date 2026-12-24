@@ -49,29 +49,31 @@
 
   /* ---- Legacy Theme Tokens (not overlapping with shadcn) ---- */
   --color-primary-hover: #0032a3;
-  --color-primary-light: #e8eeff;
+  --color-primary-light: #eaf0ff;
   --color-primary-container: #003ec7;
   --color-on-primary: #ffffff;
 
   --color-secondary-container: #6063ee;
   --color-on-secondary: #ffffff;
 
-  --color-surface: #faf8ff;
+  /* Paleta neutra e calma (alinhada com landing page e login): branco,
+     cinzento-azulado muito claro e azul como unica cor de destaque. */
+  --color-surface: #f7f8fc;
   --color-surface-card: #ffffff;
-  --color-surface-container: #eaedff;
-  --color-surface-container-low: #f2f3ff;
+  --color-surface-container: #eef1f8;
+  --color-surface-container-low: #f3f5fb;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-high: #e2e7ff;
-  --color-surface-container-highest: #dae2fd;
-  --color-surface-dim: #d2d9f4;
-  --color-surface-variant: #dae2fd;
+  --color-surface-container-high: #e5e9f3;
+  --color-surface-container-highest: #dde3ef;
+  --color-surface-dim: #d7deec;
+  --color-surface-variant: #e2e7f1;
 
-  --color-on-surface: #131b2e;
-  --color-on-surface-variant: #434654;
-  --color-on-background: #131b2e;
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #475569;
+  --color-on-background: #0f172a;
 
-  --color-outline: #747686;
-  --color-outline-variant: #c4c5d7;
+  --color-outline: #64748b;
+  --color-outline-variant: #dfe3ec;
 
   --color-error: #ba1a1a;
   --color-error-container: #ffdad6;
@@ -93,10 +95,10 @@
 
 /* ---- LIGHT MODE (default) ---- */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
-  --background: #faf8ff;
-  --foreground: #131b2e;
+  --background: #f7f8fc;
+  --foreground: #0f172a;
   --card: oklch(1 0 0);
   --card-foreground: #131b2e;
   --popover: oklch(1 0 0);
@@ -106,13 +108,13 @@
   --secondary: #4648d4;
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: #747686;
+  --muted-foreground: #64748b;
   --accent: oklch(0.97 0 0);
-  --accent-foreground: #131b2e;
+  --accent-foreground: #0f172a;
   --destructive: #ba1a1a;
   --destructive-foreground: #ffffff;
-  --border: #c4c5d7;
-  --input: #c4c5d7;
+  --border: #dfe3ec;
+  --input: #dfe3ec;
   --ring: #002b92;
 
   --chart-1: oklch(0.646 0.222 41.116);
@@ -121,13 +123,13 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
 
-  --sidebar: #faf8ff;
-  --sidebar-foreground: #131b2e;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
   --sidebar-primary: #002b92;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: #131b2e;
-  --sidebar-border: #c4c5d7;
+  --sidebar-border: #dfe3ec;
   --sidebar-ring: #002b92;
 }
 
@@ -281,12 +283,13 @@ summary:focus-visible {
 .card {
   background: var(--color-surface-card);
   border: 1px solid var(--color-outline-variant);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: var(--shadow-card);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 .card:hover {
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  border-color: #cfd6e4;
 }
 .card-header {
   padding: 20px 24px 0;
@@ -587,19 +590,19 @@ summary:focus-visible {
 
 /* STAT CARD */
 .stat-card-primary {
-  border-top: 4px solid var(--color-primary);
+  border-top: 2px solid var(--color-primary);
 }
 .stat-card-secondary {
-  border-top: 4px solid var(--color-secondary);
+  border-top: 2px solid var(--color-secondary);
 }
 .stat-card-error {
-  border-top: 4px solid var(--color-error);
+  border-top: 2px solid var(--color-error);
 }
 .stat-card-success {
-  border-top: 4px solid var(--color-success);
+  border-top: 2px solid var(--color-success);
 }
 .stat-card-warning {
-  border-top: 4px solid var(--color-warning);
+  border-top: 2px solid var(--color-warning);
 }
 
 /* CHARTS */

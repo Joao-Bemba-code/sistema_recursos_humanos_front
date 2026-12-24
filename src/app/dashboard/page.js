@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { moduloVisivelPara } from "@/lib/constants";
+import { moduloVisivelPara, MODULOS_PADRAO_PLANO } from "@/lib/constants";
 import { getT } from "@/lib/translations";
 import { buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -254,9 +254,16 @@ export default function DashboardPage() {
   var dataHoje = now.toLocaleDateString("pt-PT", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   var hojeISO = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 
-  var modulosVisiveis = ALL_MODULES.filter(function (m) {
-    return moduloVisivelPara(m.modulo, auth);
-  });
+  // Plano com modulos definidos: mostra exactamente os modulos do plano.
+  // Sem restricao (modulos_plano = null): mostra todos os que o perfil permite.
+  var restritos = utilizador && Array.isArray(utilizador.modulos_plano) ? utilizador.modulos_plano : null;
+  var modulosVisiveis = restritos
+    ? MODULOS_PADRAO_PLANO.filter(function (m) {
+        return restritos.indexOf(m.chave) !== -1 && moduloVisivelPara(m.chave, auth);
+      })
+    : ALL_MODULES.filter(function (m) {
+        return moduloVisivelPara(m.modulo, auth);
+      });
 
   var textoSistema = tem("colaboradores", "read")
     ? (stats ? (stats.total != null ? stats.total : 0) : 0) + " colaboradores registados no sistema."

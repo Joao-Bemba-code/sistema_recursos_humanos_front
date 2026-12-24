@@ -6,8 +6,8 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/helpers";
 import { useToast } from "@/components/ui/Toast";
-import PageHeader from "@/components/ui/PageHeader";
 import LiveSearchInput from "@/components/ui/LiveSearchInput";
+import ComentariosComunicado from "@/components/comunicados/ComentariosComunicado";
 
 var TIPO_LABELS = { ferias: "Férias", adiantamento: "Adiantamento", justificacao: "Justificação", aumento: "Aumento", dispensa: "Dispensa", licenca: "Licença", credito: "Crédito", carta: "Carta/Declaração", outro: "Outro" };
 var TIPOS_SOLICITACAO = [
@@ -191,7 +191,7 @@ function FeriasWaveChart({ data }) {
   var waveFill = waveLine + " " + w + "," + h + " 0," + h;
 
   return (
-    <div className="bg-surface-card border border-outline-variant rounded-xl p-5">
+    <div className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
       <h2 className="text-[14px] font-semibold text-on-surface mb-3">Mapa de Férias</h2>
       <div className="relative mb-3">
         <svg viewBox={"0 0 " + w + " " + h} className="w-full h-16">
@@ -732,38 +732,53 @@ export default function PortalPage() {
   var descontoEstimado = portalData ? (portalData.desconto_estimado || { valor: 0, faltas_mes: 0, atrasos_mes: 0, horas_descontar: 0 }) : { valor: 0, faltas_mes: 0, atrasos_mes: 0, horas_descontar: 0 };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <PageHeader titulo={saudacao + nome} subtitulo={dataHoje} />
+    <div className="max-w-4xl mx-auto space-y-7">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#001b66] via-primary to-[#4648d4] px-6 py-6 sm:px-8 sm:py-7 text-white">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -bottom-24 -left-12 h-64 w-64 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/80">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
+              Portal do Colaborador
+            </span>
+            <span className="text-[11px] font-medium capitalize tracking-wide text-white/55">{dataHoje}</span>
+          </div>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{saudacao}{nome}</h1>
+          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/75 sm:text-[14px]">A sua área pessoal: pedidos, comunicações, tarefas e assiduidade num só lugar.</p>
+        </div>
+      </section>
 
-      <nav aria-label="Ações rápidas do portal" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <nav aria-label="Ações rápidas do portal" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
           type="button"
           onClick={function () { setShowSolicitacaoModal(true); }}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-card px-3 py-2.5 text-[12px] font-semibold text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex items-center justify-center gap-2 rounded-xl border border-outline-variant/60 bg-surface px-4 py-3 text-[12px] font-semibold text-on-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <span className="material-symbols-outlined text-[17px] text-primary" aria-hidden="true">add_task</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true"><span className="material-symbols-outlined text-[18px]">add_task</span></span>
           Nova solicitação
         </button>
         <button
           type="button"
           onClick={abrirJustificacaoRapida}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-card px-3 py-2.5 text-[12px] font-semibold text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex items-center justify-center gap-2 rounded-xl border border-outline-variant/60 bg-surface px-4 py-3 text-[12px] font-semibold text-on-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <span className="material-symbols-outlined text-[17px] text-primary" aria-hidden="true">fact_check</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true"><span className="material-symbols-outlined text-[18px]">fact_check</span></span>
           Justificar falta
         </button>
         <button
           type="button"
           onClick={irParaHistorico}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-card px-3 py-2.5 text-[12px] font-semibold text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex items-center justify-center gap-2 rounded-xl border border-outline-variant/60 bg-surface px-4 py-3 text-[12px] font-semibold text-on-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <span className="material-symbols-outlined text-[17px] text-primary" aria-hidden="true">history</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true"><span className="material-symbols-outlined text-[18px]">history</span></span>
           Histórico
         </button>
       </nav>
 
       {comunicados.length > 0 && (
-        <section className="bg-surface-card border border-outline-variant rounded-xl p-4 sm:p-5">
+        <section className="rounded-2xl border border-outline-variant/70 bg-white p-4 shadow-[0_2px_10px_rgba(19,27,46,0.05)] sm:p-5">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-center gap-3 min-w-0">
               <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -825,29 +840,39 @@ export default function PortalPage() {
       )}
 
       {tarefasStats && (
-        <section className="bg-surface-card border border-outline-variant rounded-xl p-5">
+        <section className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[14px] font-semibold text-on-surface">As Minhas Tarefas</h2>
             <Link href="/dashboard/tarefas" className="text-[12px] font-medium text-primary hover:underline">Ver todas</Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-outline-variant rounded-lg overflow-hidden">
-            <div className="bg-surface-card p-3 text-center">
-              <p className="text-[18px] font-bold text-amber-600">{tarefasStats.por_estado ? (tarefasStats.por_estado.Pendente || 0) : 0}</p>
-              <p className="text-[10px] text-outline mt-0.5">Pendentes</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="flex items-center gap-3 rounded-xl border border-amber-200/70 bg-amber-50/60 p-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700" aria-hidden="true"><span className="material-symbols-outlined text-[19px]">schedule</span></span>
+              <div className="min-w-0">
+                <p className="text-[19px] font-bold leading-none text-amber-700">{tarefasStats.por_estado ? (tarefasStats.por_estado.Pendente || 0) : 0}</p>
+                <p className="mt-1 truncate text-[10px] font-medium text-on-surface-variant">Pendentes</p>
+              </div>
             </div>
-            <div className="bg-surface-card p-3 text-center">
-              <p className="text-[18px] font-bold text-sky-600">{tarefasStats.por_estado ? (tarefasStats.por_estado.Em_curso || 0) : 0}</p>
-              <p className="text-[10px] text-outline mt-0.5">Em Curso</p>
+            <div className="flex items-center gap-3 rounded-xl border border-sky-200/70 bg-sky-50/60 p-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700" aria-hidden="true"><span className="material-symbols-outlined text-[19px]">play_circle</span></span>
+              <div className="min-w-0">
+                <p className="text-[19px] font-bold leading-none text-sky-700">{tarefasStats.por_estado ? (tarefasStats.por_estado.Em_curso || 0) : 0}</p>
+                <p className="mt-1 truncate text-[10px] font-medium text-on-surface-variant">Em Curso</p>
+              </div>
             </div>
-            <div className="bg-surface-card p-3 text-center">
-              <p className="text-[18px] font-bold text-amber-600">
-                {tarefasStats.por_estado ? ((tarefasStats.por_estado.Aguarda_Validacao || 0) + (tarefasStats.por_estado.Concluida || 0)) : 0}
-              </p>
-              <p className="text-[10px] text-outline mt-0.5">Por validar</p>
+            <div className="flex items-center gap-3 rounded-xl border border-violet-200/70 bg-violet-50/60 p-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-700" aria-hidden="true"><span className="material-symbols-outlined text-[19px]">fact_check</span></span>
+              <div className="min-w-0">
+                <p className="text-[19px] font-bold leading-none text-violet-700">{tarefasStats.por_estado ? ((tarefasStats.por_estado.Aguarda_Validacao || 0) + (tarefasStats.por_estado.Concluida || 0)) : 0}</p>
+                <p className="mt-1 truncate text-[10px] font-medium text-on-surface-variant">Por validar</p>
+              </div>
             </div>
-            <div className="bg-surface-card p-3 text-center">
-              <p className={"text-[18px] font-bold " + (tarefasStats.atrasadas > 0 ? "text-red-600" : "text-on-surface")}>{tarefasStats.atrasadas || 0}</p>
-              <p className="text-[10px] text-outline mt-0.5">Atrasadas</p>
+            <div className={"flex items-center gap-3 rounded-xl border p-3 " + (tarefasStats.atrasadas > 0 ? "border-red-200/70 bg-red-50/60" : "border-outline-variant/60 bg-surface/60")}>
+              <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-lg " + (tarefasStats.atrasadas > 0 ? "bg-red-100 text-red-700" : "bg-outline-variant/40 text-on-surface-variant")} aria-hidden="true"><span className="material-symbols-outlined text-[19px]">timer_off</span></span>
+              <div className="min-w-0">
+                <p className={"text-[19px] font-bold leading-none " + (tarefasStats.atrasadas > 0 ? "text-red-700" : "text-on-surface")}>{tarefasStats.atrasadas || 0}</p>
+                <p className="mt-1 truncate text-[10px] font-medium text-on-surface-variant">Atrasadas</p>
+              </div>
             </div>
           </div>
 
@@ -1057,18 +1082,27 @@ export default function PortalPage() {
           <h2 className="text-[14px] font-semibold text-on-surface">Férias</h2>
           <button onClick={function () { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { tipo: "ferias", titulo: "Pedido de Férias" })); setShowSolicitacaoModal(true); }} className="text-[12px] font-medium text-primary hover:underline">+ Solicitar</button>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-3 gap-px bg-outline-variant rounded-lg overflow-hidden mb-4">
-          <div className="bg-surface-card p-4 text-center">
-            <p className="text-[20px] font-bold text-on-surface">{ferias.disponiveis}</p>
-            <p className="text-[11px] text-outline mt-0.5">Disponíveis</p>
+        <div className="mb-4 grid grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4">
+            <div className="flex items-center gap-2 text-emerald-700">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">beach_access</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wide">Disponíveis</span>
+            </div>
+            <p className="mt-2 text-[24px] font-bold leading-none text-emerald-700">{ferias.disponiveis}</p>
           </div>
-          <div className="bg-surface-card p-4 text-center">
-            <p className="text-[20px] font-bold text-on-surface">{ferias.gozados}</p>
-            <p className="text-[11px] text-outline mt-0.5">Gozados</p>
+          <div className="rounded-2xl border border-primary/15 bg-primary/[0.04] p-4">
+            <div className="flex items-center gap-2 text-primary">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">event_available</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wide">Gozados</span>
+            </div>
+            <p className="mt-2 text-[24px] font-bold leading-none text-primary">{ferias.gozados}</p>
           </div>
-          <div className="bg-surface-card p-4 text-center">
-            <p className="text-[20px] font-bold text-on-surface">{ferias.planeados}</p>
-            <p className="text-[11px] text-outline mt-0.5">Planeados</p>
+          <div className="rounded-2xl border border-violet-200/70 bg-violet-50/60 p-4">
+            <div className="flex items-center gap-2 text-violet-700">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">event_upcoming</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wide">Planeados</span>
+            </div>
+            <p className="mt-2 text-[24px] font-bold leading-none text-violet-700">{ferias.planeados}</p>
           </div>
         </div>
       </section>
@@ -1076,7 +1110,7 @@ export default function PortalPage() {
       <FeriasWaveChart data={ferias} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <section className="bg-surface-card border border-outline-variant rounded-xl p-5">
+        <section className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
           <h2 className="text-[14px] font-semibold text-on-surface mb-3">Solicitações</h2>
           <p className="text-[12px] text-outline mb-4">Peça férias, dispensas, licenças ou qualquer outra coisa com um documento de comprovativo.</p>
           <button onClick={function () { setSolicitacaoForm(Object.assign({}, solicitacaoForm, { tipo: "dispensa" })); setShowSolicitacaoModal(true); }} className="w-full py-2.5 text-[13px] font-medium text-on-surface border border-outline-variant rounded-lg hover:bg-surface-container transition-colors">
@@ -1084,7 +1118,7 @@ export default function PortalPage() {
           </button>
         </section>
 
-        <section className="bg-surface-card border border-outline-variant rounded-xl p-5">
+        <section className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
           <h2 className="text-[14px] font-semibold text-on-surface mb-3">Desconto por Faltas</h2>
           <div className="grid grid-cols-3 gap-2 mb-3">
             <div className="bg-surface-container rounded-lg p-3 text-center">
@@ -1108,7 +1142,7 @@ export default function PortalPage() {
           </div>
         </section>
 
-        <section className="bg-surface-card border border-outline-variant rounded-xl p-5">
+        <section className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[14px] font-semibold text-on-surface">Banco de Horas</h2>
             <Link href="/dashboard/banco-horas" className="text-[12px] font-medium text-primary hover:underline">Ver detalhes</Link>
@@ -1133,7 +1167,7 @@ export default function PortalPage() {
           </p>
         </section>
 
-        <section className="bg-surface-card border border-outline-variant rounded-xl p-5">
+        <section className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
           <h2 className="text-[14px] font-semibold text-on-surface mb-3">Avaliações</h2>
           <div className="flex items-baseline gap-2">
             <span className="text-[28px] font-bold text-on-surface">{avaliacoes.pontuacao > 0 ? avaliacoes.pontuacao.toFixed(1) : "0.0"}</span>
@@ -1198,7 +1232,7 @@ export default function PortalPage() {
         </section>
       </div>
 
-      <section ref={historicoRef} aria-labelledby="historico-titulo" className="bg-surface-card border border-outline-variant rounded-xl p-5 scroll-mt-6">
+      <section ref={historicoRef} aria-labelledby="historico-titulo" className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)] scroll-mt-6">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h2 id="historico-titulo" className="text-[14px] font-semibold text-on-surface">Histórico de Presença e Faltas</h2>
           <span className="text-[11px] text-outline" role="status" aria-live="polite">{regPaginacao.total} registo(s)</span>
@@ -1408,7 +1442,7 @@ export default function PortalPage() {
         </div>
       )}
 
-      <section aria-labelledby="pedidos-titulo" className="bg-surface-card border border-outline-variant rounded-xl p-5">
+      <section aria-labelledby="pedidos-titulo" className="rounded-2xl border border-outline-variant/70 bg-white p-5 shadow-[0_2px_10px_rgba(19,27,46,0.05)]">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h2 id="pedidos-titulo" className="text-[14px] font-semibold text-on-surface">Pedidos Recentes</h2>
           <span className="text-[11px] text-outline" role="status" aria-live="polite">{pedidosRecentes.length} pedido(s)</span>
@@ -1788,6 +1822,11 @@ export default function PortalPage() {
                     )}
                   </div>
                 )}
+
+                <ComentariosComunicado
+                  comunicadoId={comunicadoAberto.id}
+                  utilizadorId={utilizadorId}
+                />
               </div>
 
               <div className="flex justify-end border-t border-outline-variant/40 bg-surface-container/40 p-4">

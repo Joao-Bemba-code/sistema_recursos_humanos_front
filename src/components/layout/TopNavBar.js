@@ -227,11 +227,12 @@ export default function TopNavBar() {
 
           <div className="flex items-center gap-3 md:gap-5">
             {!isSuperAdmin && (<>
-            {!soColaborador && (
+            {!soColaborador && moduloVisivelPara("configuracoes", auth) && (
               <Link href="/dashboard/configuracoes" aria-label="Configurações" title="Configurações" className="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                 <span className="material-symbols-outlined text-[22px]">settings</span>
               </Link>
             )}
+            {moduloVisivelPara("mensagens", auth) && (
             <Link
               href="/dashboard/mensagens"
               aria-label={chatNaoLidas > 0 ? "Mensagens (" + chatNaoLidas + " por ler)" : "Mensagens"}
@@ -244,6 +245,7 @@ export default function TopNavBar() {
                 </span>
               )}
             </Link>
+            )}
             <div ref={notifRef} className="relative">
               <button
                 onClick={() => { setNotifOpen(!notifOpen); setMenuOpen(false); }}
@@ -352,12 +354,12 @@ export default function TopNavBar() {
                     <p className="text-[11px] text-on-surface-variant/60">{utilizador ? utilizador.email : ""}</p>
                   </div>
                   {!isSuperAdmin && (
-                    <Link href={soColaborador ? "/dashboard/portal" : (auth.hasPermission("configuracoes", "read") ? "/dashboard/configuracoes" : "/dashboard")} onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-on-surface-variant hover:bg-primary/5 transition-colors">
+                    <Link href={soColaborador ? "/dashboard/portal" : (moduloVisivelPara("configuracoes", auth) ? "/dashboard/configuracoes" : "/dashboard")} onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-on-surface-variant hover:bg-primary/5 transition-colors">
                       <span className="material-symbols-outlined text-[18px]">person</span>
                       {soColaborador ? "Os Meus Dados" : "Meu Perfil"}
                     </Link>
                   )}
-{auth.hasPermission("configuracoes", "read") && (
+{moduloVisivelPara("configuracoes", auth) && (
                     <Link href="/dashboard/configuracoes" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-on-surface-variant hover:bg-primary/5 transition-colors">
                       <span className="material-symbols-outlined text-[18px]">settings</span>
                       Configurações

@@ -11,14 +11,40 @@ export const MODULOS_ABERTOS_TODOS = ["tarefas", "mensagens", "minhas_formacoes"
 export const MODULOS_SO_COLABORADOR = ["minhas_formacoes"];
 
 // Mapeia itens do menu para a chave do modulo no plano da organizacao.
-// null = item pessoal/transversal que nao depende do plano.
+// Itens sem modulo proprio (mensagens, creditos, atividades) usam o proprio
+// nome: so aparecem quando o plano nao tem restricao de modulos.
 var MODULO_PLANO = {
   minhas_formacoes: "formacao",
   banco_horas: "assiduidade",
-  mensagens: null,
-  atividades: null,
-  creditos: null,
+  mensagens: "mensagens",
+  atividades: "atividades",
+  creditos: "creditos",
 };
+
+// Modulos que um plano pode incluir, pela ordem em que aparecem no painel.
+// Quando o plano restringe modulos, o painel mostra apenas estes (os que
+// estao no plano do utilizador).
+export const MODULOS_PADRAO_PLANO = [
+  { chave: "portal", label: "Portal", href: "/dashboard/portal", icon: "person" },
+  { chave: "colaboradores", label: "Colaboradores", href: "/dashboard/colaboradores", icon: "badge" },
+  { chave: "documentos_colaborador", label: "Gestão Documental", href: "/dashboard/documentos", icon: "folder_open" },
+  { chave: "contratos", label: "Contratos", href: "/dashboard/contratos", icon: "description" },
+  { chave: "departamentos", label: "Departamentos", href: "/dashboard/departamentos", icon: "corporate_fare" },
+  { chave: "assiduidade", label: "Assiduidade", href: "/dashboard/assiduidade", icon: "timer" },
+  { chave: "faltas", label: "Faltas e Atrasos", href: "/dashboard/faltas", icon: "event_busy" },
+  { chave: "ferias", label: "Férias", href: "/dashboard/ferias", icon: "beach_access" },
+  { chave: "pedidos", label: "Pedidos", href: "/dashboard/pedidos", icon: "assignment" },
+  { chave: "avaliacao", label: "Avaliação", href: "/dashboard/avaliacao", icon: "query_stats" },
+  { chave: "formacao", label: "Formação", href: "/dashboard/formacao", icon: "school" },
+  { chave: "tarefas", label: "Tarefas", href: "/dashboard/tarefas", icon: "task_alt" },
+  { chave: "advertencias", label: "Advertências", href: "/dashboard/advertencias", icon: "warning" },
+  { chave: "processos_disciplinares", label: "Processos Disciplinares", href: "/dashboard/disciplinar", icon: "gavel" },
+  { chave: "folha_salarial", label: "Folha Salarial", href: "/dashboard/folha-salarial", icon: "payments" },
+  { chave: "relatorios", label: "Relatórios", href: "/dashboard/relatorios", icon: "analytics" },
+  { chave: "comunicados", label: "Comunicados", href: "/dashboard/comunicados", icon: "campaign" },
+  { chave: "utilizadores", label: "Utilizadores", href: "/dashboard/utilizadores", icon: "manage_accounts" },
+  { chave: "configuracoes", label: "Configurações", href: "/dashboard/configuracoes", icon: "settings" },
+];
 
 // O plano da organizacao pode limitar os modulos disponiveis. A lista chega
 // no utilizador.modulos_plano (null = sem restricao, todos os modulos).

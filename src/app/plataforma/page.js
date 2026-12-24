@@ -73,6 +73,9 @@ export default function PlataformaPage() {
   const [planos, setPlanos] = useState([]);
   const [planoId, setPlanoId] = useState("");
   const [diasTeste, setDiasTeste] = useState(7);
+  // true quando o administrador escreve a duracao a mao. Se ficar false,
+  // a duracao vem sempre do plano escolhido (duracao_dias).
+  const [diasManual, setDiasManual] = useState(false);
   const [convertendo, setConvertendo] = useState(false);
   const [credenciaisDemo, setCredenciaisDemo] = useState(null);
 
@@ -367,6 +370,7 @@ export default function PlataformaPage() {
     setCredenciaisDemo(null);
     setPlanoId("");
     setDiasTeste(7);
+    setDiasManual(false);
     try {
       var r = await api.get("/api/planos");
       var lista = (r && r.dados) || [];
@@ -381,13 +385,22 @@ export default function PlataformaPage() {
     }
   };
 
+  // Ao escolher um plano, a duracao passa a ser a do plano escolhido.
+  var escolherPlanoConverter = function (id) {
+    setPlanoId(id);
+    setDiasManual(false);
+    var escolhido = planos.find(function (p) { return p.id === id; });
+    var dias = escolhido ? parseInt(escolhido.duracao_dias, 10) : 0;
+    setDiasTeste(dias > 0 ? dias : 7);
+  };
+
   var converterPedido = async function () {
     if (!modalConverter || convertendo) return;
     setConvertendo(true);
     try {
       var r = await api.post("/api/plataforma/demonstracoes/" + modalConverter.id + "/converter", {
         plano_id: planoId || undefined,
-        dias: diasTeste,
+        dias: diasManual ? diasTeste : undefined,
       });
       setCredenciaisDemo(r && r.dados ? r.dados : r);
       avisar("success", "Conta de teste criada. Envie as credenciais ao cliente.");
@@ -422,8 +435,9 @@ export default function PlataformaPage() {
     if (ocupadoPedido) return;
     setOcupadoPedido("reactivar:" + pedido.id);
     try {
-      await api.post("/api/plataforma/demonstracoes/" + pedido.id + "/reactivar", { dias: 7 });
-      avisar("success", "Período de teste reactivado por 7 dias.");
+      var r = await api.post("/api/plataforma/demonstracoes/" + pedido.id + "/reactivar", {});
+      var diasReactivados = (r && r.dados && r.dados.dias) || 7;
+      avisar("success", "Período de teste reactivado por " + diasReactivados + " dias.");
       await carregar();
     } catch (e) {
       avisar("error", e.message);
@@ -1233,7 +1247,7 @@ export default function PlataformaPage() {
           </div>
           <div>
             <label className={labelCls}>Plano</label>
-            <select value={planoId} onChange={function (e) { setPlanoId(e.target.value); }} className={inputCls}>
+            <select value={planoId} onChange={function (e) { escolherPlanoConverter(e.target.value); }} className={inputCls}>
               <option value="">Sem plano (apenas teste)</option>
               {planos.map(function (p) {
                 return (
@@ -1251,10 +1265,10 @@ export default function PlataformaPage() {
               min="1"
               max="365"
               value={diasTeste}
-              onChange={function (e) { setDiasTeste(parseInt(e.target.value, 10) || 1); }}
+              onChange={function (e) { setDiasManual(true); setDiasTeste(parseInt(e.target.value, 10) || 1); }}
               className={inputCls}
             />
-            <p className="text-[11px] text-on-surface-variant mt-1">Por omissão, 7 dias. Findo o prazo a conta é bloqueada até reactivação pelo suporte.</p>
+            <p className="text-[11px] text-on-surface-variant mt-1">Por omissão, a duração do plano escolhido (ou 7 dias sem plano). Podes alterar à mão. Findo o prazo a conta é bloqueada até reactivação pelo suporte.</p>
           </div>
         </div>
       </Modal>
