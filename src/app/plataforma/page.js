@@ -1152,6 +1152,8 @@ export default function PlataformaPage() {
                         </span>
                         {u.bloqueado && <Badge variant="outline" className="text-error">Bloqueado</Badge>}
                         {!u.activo && <Badge variant="outline" className="text-on-surface-variant">Inactivo</Badge>}
+                        {u.email_verificado === false && <Badge variant="outline" className="text-warning">E-mail por confirmar</Badge>}
+                        {u.dois_fatores_activo && <Badge variant="outline" className="text-[#0f766e]">2FA</Badge>}
                       </button>
                     );
                   })}

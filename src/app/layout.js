@@ -2,6 +2,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import PwaRegister from "@/components/PwaRegister";
+import SupportChatWidget from "@/components/SupportChatWidget";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -60,6 +61,7 @@ export default function RootLayout({ children }) {
         <span id="conteudo-principal" className="sr-only">Início do conteúdo principal</span>
         <AuthProvider>{children}</AuthProvider>
         <PwaRegister />
+        <SupportChatWidget />
       </body>
     </html>
   );

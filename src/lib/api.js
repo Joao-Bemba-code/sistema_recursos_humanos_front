@@ -50,18 +50,24 @@ var api = {
       if (response.status === 401) {
         // Nos proprios logins o 401 significa credenciais erradas: mostrar a
         // mensagem em vez de recarregar a pagina.
-        var ehLogin = endpoint === "/auth/login" || endpoint === "/api/plataforma/login";
+        var ehLogin = endpoint === "/auth/login" || endpoint === "/api/plataforma/login" || endpoint === "/auth/2fa/verificar";
         if (!ehLogin && typeof window !== "undefined") {
           localStorage.removeItem("token");
           localStorage.removeItem("utilizador");
           var naPlataforma = window.location.pathname.indexOf("/plataforma") === 0;
           window.location.href = naPlataforma ? "/plataforma/login" : "/login";
         }
-        throw new Error(json.error || "Sessão expirada");
+        var errLogin = new Error(json.error || "Sessão expirada");
+        errLogin.status = response.status;
+        errLogin.data = json;
+        throw errLogin;
       }
 
       if (!response.ok) {
-        throw new Error(json.error || (json.detalhes ? json.detalhes.join(", ") : "Erro na requisição"));
+        var err = new Error(json.error || (json.detalhes ? json.detalhes.join(", ") : "Erro na requisição"));
+        err.status = response.status;
+        err.data = json;
+        throw err;
       }
 
       return json;
@@ -112,7 +118,10 @@ var api = {
       var json = await response.json();
 
       if (!response.ok) {
-        throw new Error(json.error || "Erro no upload");
+        var errUpload = new Error(json.error || "Erro no upload");
+        errUpload.status = response.status;
+        errUpload.data = json;
+        throw errUpload;
       }
 
       return json;

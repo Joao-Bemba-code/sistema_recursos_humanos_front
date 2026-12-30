@@ -359,6 +359,15 @@ export default function TopNavBar() {
                       {soColaborador ? "Os Meus Dados" : "Meu Perfil"}
                     </Link>
                   )}
+                  {!isSuperAdmin && (
+                    <Link href="/dashboard/seguranca" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-on-surface-variant hover:bg-primary/5 transition-colors">
+                      <span className="material-symbols-outlined text-[18px]">security</span>
+                      Segurança
+                      {utilizador && utilizador.email_verificado === false && (
+                        <span className="ml-auto h-2 w-2 rounded-full bg-warning" title="E-mail por confirmar" />
+                      )}
+                    </Link>
+                  )}
 {moduloVisivelPara("configuracoes", auth) && (
                     <Link href="/dashboard/configuracoes" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-on-surface-variant hover:bg-primary/5 transition-colors">
                       <span className="material-symbols-outlined text-[18px]">settings</span>

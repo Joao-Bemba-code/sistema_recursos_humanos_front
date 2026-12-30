@@ -71,6 +71,7 @@ export default function UtilizadoresPage() {
   var [saving, setSaving] = useState(false);
   var [confirmDelete, setConfirmDelete] = useState({ open: false, id: null, nome: "" });
   var [confirmBloqueio, setConfirmBloqueio] = useState({ open: false, id: null, nome: "", bloquear: false });
+  var [confirmSeguranca, setConfirmSeguranca] = useState({ open: false, tipo: null, id: null, nome: "", verificado: true });
   var [showPerfilModal, setShowPerfilModal] = useState(false);
   var [perfilEditando, setPerfilEditando] = useState(null);
   var [perfilPermissoes, setPerfilPermissoes] = useState({});
@@ -277,6 +278,25 @@ export default function UtilizadoresPage() {
     }
   };
 
+  // Confirmar / desmentir email ou repor o 2FA de um utilizador da organizacao.
+  var aplicarSeguranca = async function () {
+    try {
+      if (confirmSeguranca.tipo === "email") {
+        var r1 = await api.put("/api/users/" + confirmSeguranca.id + "/email/verificar", {
+          verificado: confirmSeguranca.verificado,
+        });
+        toast.addToast("success", (r1 && r1.mensagem) || "Estado do e-mail actualizado");
+      } else if (confirmSeguranca.tipo === "2fa") {
+        var r2 = await api.post("/api/users/" + confirmSeguranca.id + "/repor-2fa", {});
+        toast.addToast("success", (r2 && r2.mensagem) || "Verificação em dois passos reposta");
+      }
+      setConfirmSeguranca({ open: false, tipo: null, id: null, nome: "", verificado: true });
+      carregarUtilizadores(paginacao.pagina);
+    } catch (e) {
+      toast.addToast("error", e.message);
+    }
+  };
+
   var abrirPerfil = function (perfil) {
     setPerfilEditando(perfil);
     var perm = normalizarPermissoes(perfil.permissoes);
@@ -377,6 +397,27 @@ export default function UtilizadoresPage() {
         variante="perigo"
         onConfirm={eliminar}
         onCancel={function () { setConfirmDelete({ open: false, id: null, nome: "" }); }}
+      />
+
+      <ConfirmDialog
+        open={confirmSeguranca.open}
+        titulo={
+          confirmSeguranca.tipo === "email"
+            ? (confirmSeguranca.verificado ? "Confirmar E-mail" : "Marcar E-mail como Não Confirmado")
+            : "Repor Verificação em Dois Passos"
+        }
+        mensagem={
+          confirmSeguranca.tipo === "email"
+            ? (confirmSeguranca.verificado
+                ? "Confirmar que o e-mail " + confirmSeguranca.nome + " pertence mesmo a esta conta? A conta passa a poder entrar sem confirmação."
+                : "O e-mail de " + confirmSeguranca.nome + " fica marcado como não confirmado. A conta terá de confirmar o e-mail no próximo acesso. Use se suspeitar que o e-mail não é real.")
+            : "O 2FA de " + confirmSeguranca.nome + " será desligado e os dispositivos confiáveis removidos. O utilizador terá de configurar de novo. Use apenas se perdeu o telemóvel ou pediu ajuda."
+        }
+        textoConfirmar={confirmSeguranca.tipo === "email" ? (confirmSeguranca.verificado ? "Sim, Confirmar" : "Sim, Marcar") : "Sim, Repor 2FA"}
+        textoCancelar="Cancelar"
+        variante={confirmSeguranca.tipo === "email" && confirmSeguranca.verificado ? "default" : "perigo"}
+        onConfirm={aplicarSeguranca}
+        onCancel={function () { setConfirmSeguranca({ open: false, tipo: null, id: null, nome: "", verificado: true }); }}
       />
 
       <ConfirmDialog
@@ -536,6 +577,18 @@ export default function UtilizadoresPage() {
                         <div className="flex flex-col">
                           <span className="text-on-surface">{u.email || "—"}</span>
                           <span className="text-[12px] text-on-surface-variant/70">{u.telefone || ""}</span>
+                          {!u.sem_conta && u.email_verificado === false && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-warning font-bold mt-0.5">
+                              <span className="material-symbols-outlined text-[13px]">mail</span>
+                              E-mail por confirmar
+                            </span>
+                          )}
+                          {!u.sem_conta && u.dois_fatores_activo && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-[#0f766e] font-bold mt-0.5">
+                              <span className="material-symbols-outlined text-[13px]">verified_user</span>
+                              2FA activo
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -586,6 +639,30 @@ export default function UtilizadoresPage() {
                               <Button onClick={function () { abrirEditar(u); }} variant="ghost" size="icon-sm" title="Editar">
                                 <span className="material-symbols-outlined text-[15px]">edit</span>
                               </Button>
+                              <Button
+                                onClick={function () {
+                                  setConfirmSeguranca({ open: true, tipo: "email", id: u.id, nome: u.email || u.nome_completo, verificado: !u.email_verificado });
+                                }}
+                                variant="ghost"
+                                size="icon-sm"
+                                title={u.email_verificado === false ? "Marcar e-mail como confirmado" : "Marcar e-mail como não confirmado"}
+                                className={u.email_verificado === false ? "text-warning hover:bg-warning/10" : "text-on-surface-variant hover:bg-surface-container"}
+                              >
+                                <span className="material-symbols-outlined text-[15px]">{u.email_verificado === false ? "mark_email_read" : "unpublished"}</span>
+                              </Button>
+                              {u.dois_fatores_activo && (
+                                <Button
+                                  onClick={function () {
+                                    setConfirmSeguranca({ open: true, tipo: "2fa", id: u.id, nome: u.nome_completo || u.email, verificado: true });
+                                  }}
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  title="Repor verificação em dois passos (perdeu o telemóvel)"
+                                  className="text-error hover:bg-error/10"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+                                </Button>
+                              )}
                               {u.bloqueado ? (
                                 <Button
                                   onClick={function () { setConfirmBloqueio({ open: true, id: u.id, nome: u.nome_completo, bloquear: false }); }}

@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/components/ui/Toast";
+import Configurar2FA from "@/components/seguranca/Configurar2FA";
 
 var ABAS = [
   { href: "/plataforma", label: "Visão geral", icone: "dashboard" },
   { href: "/plataforma/planos", label: "Planos", icone: "workspace_premium" },
   { href: "/plataforma/metricas", label: "Gráficos", icone: "bar_chart" },
   { href: "/plataforma/auditoria", label: "Auditoria", icone: "history" },
+  { href: "/plataforma/suporte", label: "Suporte", icone: "forum" },
+  { href: "/plataforma/seguranca", label: "Segurança", icone: "security" },
+  { href: "/plataforma/integracoes", label: "Integrações", icone: "api" },
 ];
 
 export default function PlataformaLayout({ children }) {
@@ -68,6 +72,44 @@ export default function PlataformaLayout({ children }) {
           <div className="w-10 h-10 border-4 border-outline-variant border-t-primary rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-on-surface-variant">A redirecionar...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Conta da plataforma e obrigada a ter 2FA: sem isso so mostra a configuracao.
+  if (auth.utilizador && !auth.utilizador.dois_fatores_activo) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-surface border-b border-outline-variant/40">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                <span className="material-symbols-outlined text-[20px] text-white">shield_person</span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-on-surface leading-tight truncate">Segurança da plataforma</p>
+                <p className="text-[11px] text-on-surface-variant truncate">Configuração obrigatória</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={sair}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-outline-variant/60 text-[12px] font-semibold text-on-surface-variant hover:text-error hover:border-error/50 transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">logout</span>
+              <span>Sair</span>
+            </button>
+          </div>
+        </header>
+        <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+          <div className="mb-6">
+            <h1 className="text-[22px] font-bold tracking-tight text-on-surface">Proteja a conta da plataforma</h1>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-on-surface-variant">
+              A conta do super administrador gere todas as organizações. Para continuar, active a verificação em dois passos.
+            </p>
+          </div>
+          <Configurar2FA iniciarAutomatico={true} />
+        </main>
       </div>
     );
   }

@@ -20,6 +20,28 @@ function lerSessaoGuardada() {
   return { utilizador: null, autenticado: false };
 }
 
+// Token de dispositivo confiavel (2FA): guardado por conta no browser, para
+// nao pedir codigo durante 14 dias neste dispositivo. O servidor guarda apenas
+// o hash; se for revogado deixa de funcionar.
+function lerDispositivoToken(email) {
+  if (typeof window === "undefined" || !email) return null;
+  try {
+    var mapa = JSON.parse(localStorage.getItem("sghr_dispositivos") || "{}");
+    return mapa[String(email).trim().toLowerCase()] || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function guardarDispositivoToken(email, token) {
+  if (typeof window === "undefined" || !email || !token) return;
+  try {
+    var mapa = JSON.parse(localStorage.getItem("sghr_dispositivos") || "{}");
+    mapa[String(email).trim().toLowerCase()] = token;
+    localStorage.setItem("sghr_dispositivos", JSON.stringify(mapa));
+  } catch (e) { /* ignorar */ }
+}
+
 export function AuthProvider({ children }) {
   const [sessaoInicial] = useState(lerSessaoGuardada);
   const [utilizador, setUtilizador] = useState(sessaoInicial.utilizador);
@@ -83,27 +105,51 @@ export function AuthProvider({ children }) {
     return () => clearInterval(intervalo);
   }, [isAuthenticated]);
 
-  const login = useCallback(async (email, password) => {
-    const response = await api.post("/auth/login", { email, password });
+  const aplicarSessao = useCallback((response) => {
     localStorage.setItem("token", response.token);
     localStorage.setItem("utilizador", JSON.stringify(response.utilizador));
     setUtilizador(response.utilizador);
     setIsAuthenticated(true);
     setSessaoValida(true);
-    return response;
   }, []);
+
+  const login = useCallback(async (email, password) => {
+    const corpo = { email, password };
+    const dispositivo = lerDispositivoToken(email);
+    if (dispositivo) corpo.dispositivo_token = dispositivo;
+    const response = await api.post("/auth/login", corpo);
+    // 2FA activo neste dispositivo? Devolve o desafio para o ecra pedir o codigo.
+    if (response && response.requer_2fa) return response;
+    aplicarSessao(response);
+    return response;
+  }, [aplicarSessao]);
 
   // Acesso exclusivo do painel da plataforma. Usa o endpoint proprio, que so
   // aceita contas super_admin; um administrador de organizacao nunca entra aqui.
   const loginPlataforma = useCallback(async (email, password) => {
-    const response = await api.post("/api/plataforma/login", { email, password });
-    localStorage.setItem("token", response.token);
-    localStorage.setItem("utilizador", JSON.stringify(response.utilizador));
-    setUtilizador(response.utilizador);
-    setIsAuthenticated(true);
-    setSessaoValida(true);
+    const corpo = { email, password };
+    const dispositivo = lerDispositivoToken(email);
+    if (dispositivo) corpo.dispositivo_token = dispositivo;
+    const response = await api.post("/api/plataforma/login", corpo);
+    if (response && response.requer_2fa) return response;
+    aplicarSessao(response);
     return response;
-  }, []);
+  }, [aplicarSessao]);
+
+  // Conclui o login com o codigo da aplicacao autenticadora (ou um codigo de
+  // recuperacao). Se "lembrar" estiver marcado, guarda o dispositivo 14 dias.
+  const verificar2fa = useCallback(async (desafio, codigo, lembrar, email) => {
+    const response = await api.post("/auth/2fa/verificar", {
+      desafio: desafio,
+      codigo: codigo,
+      lembrar_dispositivo: !!lembrar,
+    });
+    if (response && response.dispositivo_token && email) {
+      guardarDispositivoToken(email, response.dispositivo_token);
+    }
+    aplicarSessao(response);
+    return response;
+  }, [aplicarSessao]);
 
   const logout = useCallback(() => {
     localStorage.removeItem("token");
@@ -165,6 +211,7 @@ export function AuthProvider({ children }) {
     sessaoValida,
     login,
     loginPlataforma,
+    verificar2fa,
     logout,
     updateUser,
     refreshUtilizador,
